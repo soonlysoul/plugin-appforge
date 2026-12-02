@@ -1,0 +1,164 @@
+# Recherche (Phase 0)
+
+Faite le 2 décembre 2026, avec Claude Code 2.1.334. Tout a été relu depuis les sources en ligne, pas depuis la mémoire.
+Ce document est la synthèse. Le détail (extraits exacts, schémas JSON, liens par section) est dans `docs/notes/` :
+
+| Notes détaillées | Sujet |
+|---|---|
+| [01-claude-code-plugins.md](notes/01-claude-code-plugins.md) | Plugins, skills, hooks, sous-agents, MCP, marketplace, validate, eval |
+| [02-headless-limites-permissions.md](notes/02-headless-limites-permissions.md) | Mode non interactif, limites d'usage, permissions, Artifact |
+| [03-methodes-existantes.md](notes/03-methodes-existantes.md) | Spec Kit, BMAD, superpowers, Taskmaster, Ralph, articles Anthropic, plugins officiels |
+| [04-voir-app-mcp.md](notes/04-voir-app-mcp.md) | Playwright, Chrome DevTools, mobile, stacks |
+| [05-comprendre-code.md](notes/05-comprendre-code.md) | dependency-cruiser, C4, graphe, AGENTS.md, MADR, tests |
+
+Légende : **Vérifié** = lu dans la documentation actuelle ou testé ici. **Non observé** = documenté mais pas pu être essayé. **Introuvable** = aucune source.
+
+---
+
+## 1. Réponses aux questions à vérifier
+
+### 1.1 Les commandes slash sont-elles des skills ? Quelle structure ?
+**Vérifié.** Oui : « Custom commands have been merged into skills. » Le dossier `commands/` est un format hérité.
+Source : <https://code.claude.com/docs/en/skills>, <https://code.claude.com/docs/en/plugins/manifest-reference>
+
+```
+mon-plugin/
+├── .claude-plugin/plugin.json     ← seul "name" est obligatoire
+├── .claude-plugin/marketplace.json ← si le dépôt sert aussi de marketplace
+├── skills/<nom>/SKILL.md          ← une commande = un skill (/plugin:nom)
+├── agents/<nom>.md                ← sous-agents
+├── hooks/hooks.json
+├── .mcp.json
+├── bin/                           ← exécutables
+├── scripts/ , templates/          ← simple convention
+└── evals/<cas>/prompt.md + graders/*.md
+```
+
+- Appel : `/nom-du-plugin:nom-du-skill`. Sous-agents : `plugin:agent`. Outils MCP : `mcp__plugin_<plugin>_<serveur>__<outil>`.
+- Un nom de plugin commençant par `claude-` ou `anthropic-` est refusé.
+- Un `CLAUDE.md` à la racine du plugin n'est **pas** chargé.
+- En-tête de SKILL.md utile : `name`, `description`, `when_to_use`, `argument-hint`, `disable-model-invocation`, `user-invocable`, `allowed-tools`, `model`, `context: fork`, `agent`. `description` + `when_to_use` sont coupés à 1 536 caractères.
+- Variables remplacées dans le texte du skill : `$ARGUMENTS`, `${CLAUDE_SKILL_DIR}`, `${CLAUDE_PLUGIN_ROOT}` (change à chaque mise à jour), `${CLAUDE_PLUGIN_DATA}` (survit aux mises à jour), `${CLAUDE_PROJECT_DIR}`. Attention : ce ne sont **pas** des variables d'environnement dans le terminal de Claude ; il faut les écrire dans le texte du skill.
+- `` !`commande` `` s'exécute avant que Claude lise le skill ; si la commande échoue, tout le skill échoue.
+
+### 1.2 Format de `hooks/hooks.json`
+**Vérifié.** Il faut l'enveloppe `{"hooks": {...}}` :
+
+```json
+{
+  "description": "…",
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/stop.sh\"", "timeout": 30 } ] }
+    ],
+    "SessionStart": [
+      { "matcher": "startup|resume|clear|compact", "hooks": [ { "type": "command", "command": "…" } ] }
+    ]
+  }
+}
+```
+34 événements existent. Types de traitement : `command`, `http`, `mcp_tool`, `prompt`, `agent`. `Stop` n'accepte pas de filtre (`matcher`). Source : <https://code.claude.com/docs/en/hooks>
+
+### 1.3 Empêcher Claude de s'arrêter (Stop / SubagentStop) sans boucle infinie
+**Vérifié et testé** (y compris en `claude -p`).
+- Le hook reçoit sur son entrée : `stop_hook_active`, `last_assistant_message`, `transcript_path`, `session_id`…
+- Pour relancer : sortir avec le code 0 et écrire `{"decision":"block","reason":"<consigne pour la suite>"}`. Préférer cette forme au code de sortie 2.
+- Protections : (a) le champ `stop_hook_active` ; (b) un plafond intégré de **8 relances consécutives** (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`) ; (c) notre propre compteur dans un fichier d'état, comme `ralph-loop`.
+- **Conséquence de conception** : à cause du plafond de 8, le hook Stop ne peut pas enchaîner 30 tranches dans une seule session. Il sert à finir la tranche en cours et à passer à la suivante quelques fois ; la longue durée est assurée par le script de pilotage, qui lance une session neuve par tranche.
+- Une erreur d'API (dont une limite d'usage) déclenche `StopFailure` et non `Stop` ; ce que renvoie ce hook est ignoré.
+
+### 1.4 SessionStart et PreCompact
+**Vérifié.**
+- `SessionStart` (sources : `startup`, `resume`, `clear`, `compact`, `fork`) : ce que le script écrit est ajouté au contexte, 10 000 caractères au plus. La doc conseille un ton factuel (« État du projet : … ») plutôt que des ordres.
+- `PreCompact` : peut sauvegarder l'état sur disque ; ce qu'il écrit devient une consigne pour le résumé.
+- `PostCompact` ne peut rien réinjecter. Pour recharger l'état après un résumé, utiliser `SessionStart` avec le filtre `compact`.
+
+### 1.5 Limites d'usage Pro/Max
+Sources : <https://code.claude.com/docs/en/errors>, <https://code.claude.com/docs/en/interactive-mode>, <https://code.claude.com/docs/en/headless>, tickets GitHub `anthropics/claude-code`.
+
+| Point | Réponse | Statut |
+|---|---|---|
+| Texte en interactif | `You've hit your session limit · resets 3:45pm`, `You've hit your weekly limit · resets Mon 12:00am`. Depuis 2.1.312, « 5-hour limit » remplace « session limit ». Un fuseau peut suivre : `resets 5am (Asia/Tokyo)` | Vérifié (doc + binaire) |
+| Reprise intégrée en interactif | Oui depuis 2.1.234 (`autoContinueAtUsageLimit`, 3 reprises max). **Pas proposée en `-p`.** | Vérifié (doc) |
+| `-p --output-format json` | Regarder `is_error`, `api_error_status` (429), `terminal_reason`. Une erreur d'API peut arriver avec `subtype:"success"`. | Doc + ticket |
+| Code de sortie | **Pas fiable** (ticket #79500 : code 0 malgré l'erreur). | Ticket |
+| `-p --output-format stream-json` | `{"type":"rate_limit_event","rate_limit_info":{"status":"allowed|allowed_warning|rejected","resetsAt":<secondes epoch>,…}}`. Champs `rateLimitType`, `overageStatus` présents dans le binaire mais non documentés. | Partiel |
+| Attente intégrée en `-p` | `CLAUDE_CODE_RETRY_WATCHDOG=1` + `CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS` | **Non observé** sur abonnement |
+| Hook | `StopFailure` avec `error:"rate_limit"`, sans heure de réinitialisation | Vérifié (doc) |
+| Lire le quota | `/usage` fonctionne en `-p` sans appel au modèle | Testé (sortie abonné non vue) |
+
+**Personne n'a pu déclencher une vraie limite ici** (pas d'abonnement dans ce conteneur). La détection sera donc : lecture du flux `stream-json` d'abord, texte du message en secours, attente par défaut prudente si l'heure est illisible. Elle sera testée par simulation et devra être confirmée sur une vraie machine.
+
+**Outils existants** : `ralph-claude-code` (lit `rate_limit_event`, puis attend 60 min fixes sans lire l'heure) ; `claude-auto-resume` (format de message obsolète, permissions désactivées en bloc) ; `continuous-claude` (se freine lui-même). Aucun n'est à reprendre tel quel.
+
+**Risque de facturation** :
+- En `-p`, « the key is always used when present » : si `ANTHROPIC_API_KEY` existe, elle est utilisée, donc payante. Le script la retire de son environnement (ainsi que `ANTHROPIC_AUTH_TOKEN`).
+- Ne pas utiliser `--bare` (ignore l'abonnement, les hooks et les plugins). La doc annonce que `--bare` deviendra le défaut de `-p` : **point à surveiller**.
+- Les « crédits d'usage » supplémentaires ne se coupent que sur claude.ai. Le plugin le dira à l'utilisateur.
+
+### 1.6 Outil Artifact
+**Vérifié.** Un outil `Artifact` existe dans le CLI (connexion claude.ai, Pro/Max et plus). Il est « off by default » en `-p`. Détection : le skill demande à Claude de regarder sa liste d'outils et, sinon, de donner le chemin du fichier local (c'est ce que fait le plugin officiel `project-artifact`). Le script peut aussi lire la liste `tools` de l'événement `system/init`. **Introuvable** : un test programmatique fiable depuis un hook.
+
+### 1.7 Serveurs MCP dans un plugin
+**Vérifié.** `.mcp.json` à la racine du plugin (ou `mcpServers` dans `plugin.json`), avec `${CLAUDE_PLUGIN_ROOT}`. Ils démarrent automatiquement quand le plugin est activé et tournent hors bac à sable, avec les droits de l'utilisateur. Seuls les noms d'outils sont chargés d'avance (« tool search »). **Non observé** : l'écran d'approbation exact à l'installation ; la doc ne décrit qu'un avertissement général de confiance.
+
+### 1.8 Travailler longtemps sans interruption, en restant sûr
+**Vérifié (doc).**
+- Modes : `default`, `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`. `auto` existe sur tous les abonnements et en `-p` (`--permission-mode auto --permission-prompts none`). `defaultMode:"auto"` est **ignoré** dans un fichier de projet : le script le passe en argument.
+- Règles `permissions.allow / ask / deny` dans `.claude/settings.json` ; `deny` l'emporte toujours.
+- Les règles `deny` sur Bash « are not a security boundary » (contournables). La vraie barrière est le bac à sable (`sandbox.enabled`, Linux : paquets `bubblewrap` et `socat`), avec `filesystem.denyRead` pour `~/.ssh` etc. et une liste de domaines réseau.
+- En `-p` dans un dossier jamais approuvé, les règles `allow` du projet ne s'appliquent pas : les passer avec `--settings`.
+- Le mode de permission n'est pas conservé par `--resume` : le repasser à chaque lancement.
+- Les commandes en arrière-plan ne survivent pas d'un `claude -p` à l'autre : le serveur de développement est démarré par nos scripts.
+
+### 1.9 `claude plugin validate` et `claude plugin eval`
+**Vérifié (aide du CLI + doc).** `claude plugin validate <chemin> [--strict]` vérifie manifestes, chemins, en-têtes, hooks, MCP. `claude plugin eval .` lit `evals/<cas>/prompt.md` + `graders/*.md` (types : `regex`, `tool_used`, `tool_order`, `file_exists`, `llm`, `baseline`), 3 essais par cas, comparaison avec et sans plugin. Chaque essai consomme de l'usage ; le rapport est publié sur claude.ai sauf `--no-publish`. **Incertain** : la commande peut être en accès anticipé.
+
+---
+
+## 2. Idées retenues et écartées
+
+### Méthodes
+| Source | À reprendre | À éviter |
+|---|---|---|
+| [Spec Kit](https://github.com/github/spec-kit) 1.4.7 | Une « constitution » écrite une fois ; étape de vérification de cohérence ; plafond de questions techniques | 9 commandes longues, vocabulaire de développeur, dépendance à Python |
+| [BMAD](https://github.com/bmad-code-org/BMAD-METHOD) v7.1 | Une seule porte d'entrée, la voie la plus courte qui suffit ; première tranche « balle traçante » | Multiplication des personnages et des commandes |
+| [superpowers](https://github.com/obra/superpowers) v7 | « Pourquoi » d'abord ; une question seulement si la réponse change ce qu'on construit ; restitution par petits morceaux ; liste fermée de raisons de s'arrêter ; décisions notées « quoi — pourquoi — coût si faux » ; boucle de correction plafonnée | Injection lourde dans chaque session ; serveur Node local |
+| [Taskmaster](https://github.com/eyaltoledano/claude-task-master) 0.43 | Dépendances, « tâche suivante » calculée par script, score de complexité qui déclenche le redécoupage, statut « bloqué » distinct | Clés API, ~30 outils MCP ; projet peu actif |
+| [Ralph](https://ghuntley.com/ralph/) / `ralph-loop` 1.0.1 | Fichier d'état + hook Stop qui réinjecte la consigne ; lié à la session ; en cas d'anomalie, on laisse s'arrêter | Itérations illimitées par défaut ; fin « déclarée » sans preuve ; pas de sortie « j'ai besoin de l'humain » |
+| [Harnais Anthropic](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) + [code](https://github.com/anthropics/claude-quickstarts/tree/main/autonomous-coding) | Routine de session : relire l'état → init → revérifier 1-2 acquis → une seule fonctionnalité → vérifier dans le navigateur → cocher → commit ; seul le champ de statut change | 200 cas de test d'avance ; longue spec relue à chaque session |
+| [Article de suite](https://www.anthropic.com/engineering/harness-design-long-running-apps) | Évaluateur séparé et sceptique, avec critères écrits ; « fini » défini avant de coder | Négociation de contrat à chaque lot (abandonnée par Anthropic) ; coût : 124 à 200 $ pour une app |
+| Plugins officiels | `frontend-design` : s'y appuyer plutôt que le paraphraser ; `playground` code-map : une page HTML unique, sans bibliothèque ; `project-artifact` : bandeau « en attente de vous », repli honnête sans Artifact | `feature-dev` : 4 arrêts humains ; `plugin-dev` : en partie daté |
+
+### Voir l'app
+- **Web : `playwright-cli` + son skill** (recommandation actuelle de Playwright pour les agents ; environ 4 000 jetons chargés à la demande contre 5 600 à 9 400 en permanence pour le MCP ; chaque action produit du code de test). Playwright MCP en secours.
+- `file://` est bloqué : la maquette est servie en HTTP local.
+- **Tests enregistrés** : Playwright Test avec `webServer` (démarre l'app tout seul), un fichier par fonctionnalité.
+- **Chrome DevTools MCP** 1.15 : optionnel, pour le diagnostic. Statistiques activées par défaut → toujours `--no-usage-statistics` et `--no-performance-crux`. Ne démarre pas en root, demande un vrai Chrome.
+- **Mobile sous Linux** : (1) aperçu web Expo + Playwright en mode mobile, et Expo Go sur le vrai téléphone par QR code ; (2) émulateur Android avec Maestro (Java 17, parcours YAML rejouables) si `adb` et KVM sont là ; `mobile-mcp` en alternative (télémétrie à couper) ; (3) iPhone : pas de simulateur sous Linux — appareil réel ou service Expo payant. Expo MCP : compte obligatoire, donc optionnel.
+- Versions actuelles : Expo SDK 58, Next.js 16, Vite 8, Tailwind 4, TypeScript 7.
+
+### Comprendre le code
+- **dependency-cruiser 18.9** sert à la fois de garde-fou (règles testées : une fonctionnalité n'importe une autre que par son `index.ts`, le code partagé n'importe aucune fonctionnalité, pas de cycles) et de source du graphe (JSON).
+- **Piège majeur** : avec TypeScript 7.0, il analyse 0 fichier et annonce « aucune violation ». Il faut fixer `typescript@^6` et faire échouer le script si `totalCruised === 0`.
+- La navigation entre écrans et les appels réseau ne sont pas des imports : une passe séparée est nécessaire.
+- **Rendu du graphe** : page HTML unique avec notre propre SVG en colonnes (zéro dépendance, hors ligne, accessible), plus une vue liste. Cytoscape + dagre en secours (MIT, intégrables). LikeC4, elkjs et Mermaid intégré sont écartés (trop lourds ou licence).
+- **Règle de vérité** : la structure vient uniquement du code ; Claude n'écrit que les textes ; une empreinte des fichiers marque les explications « à relire ».
+- **AGENTS.md** : lu par Claude Code depuis 2.1.277 seulement s'il n'y a pas de CLAUDE.md. Schéma retenu : `AGENTS.md` = source unique, `CLAUDE.md` contient `@AGENTS.md`. Pas de lien symbolique.
+- **MADR 4.0** : version française simplifiée (Le problème / Ce qu'on a envisagé / Ce qu'on a choisi et pourquoi / Ce que ça change).
+- **Mermaid** : `flowchart LR` dans les `.md` uniquement.
+
+---
+
+## 3. Points incertains à garder en tête
+
+1. Sortie réelle de `claude -p` au moment d'une limite d'abonnement (texte, JSON, code) : **non observée**.
+2. Comportement de `CLAUDE_CODE_RETRY_WATCHDOG` sur un abonnement : **non observé**.
+3. `--bare` annoncé comme futur défaut de `-p` : pourrait désactiver hooks et plugins dans le script.
+4. Consommation silencieuse des crédits d'usage en `-p` : confirmée seulement pour un modèle ; à traiter par avertissement.
+5. Écran d'approbation des serveurs MCP d'un plugin : non vu.
+6. `claude plugin eval` : disponibilité à confirmer en l'essayant.
+7. Fichier `settings.json` livré par un plugin : non documenté aujourd'hui → ne pas s'appuyer dessus.
+8. Émulateur Android, KVM, noms de paquets système : non testables dans ce conteneur.
+9. Les trois articles ont été lus via un outil qui résume : ne pas les citer mot pour mot.
+10. API GitHub bloquée pendant la recherche : pas de dates de version officielles pour certains dépôts.
