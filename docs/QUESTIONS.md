@@ -10,6 +10,9 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 - **Q-04 — Preuve qu'une tranche est finie.** `appforge taches valider` exige trois choses : la commande de preuve réussit, un rapport d'évaluation « accepté » écrit pendant l'essai en cours, et tous les mutants détectés s'il y en a. Un plan verrouillé est protégé par une empreinte : une modification à la main est détectée et refusée.
 - **Q-05 — Travail abandonné.** Quand une tranche est bloquée, son code inachevé est mis de côté avec `git stash` (récupérable) plutôt qu'effacé.
 - **Q-06 — Autorisation de la commande `appforge`.** Les skills pré-autorisent la commande `appforge …` (essai réel : sans cela, Claude demande une permission pour lire l'état).
+- **Q-07 — Lecture des fiches du plugin.** Essai réel : Claude se voit refuser la lecture directe des fiches de référence (elles sont hors du dossier du projet). Elles se lisent donc par une commande, `appforge doc <nom>`.
+- **Q-08 — Autorisations dès le départ.** `appforge etat init` crée un `.claude/settings.json` minimal dans le projet (commande `appforge` et écriture dans `projet/` autorisées), sinon l'interview demanderait une permission à chaque réponse enregistrée. Le réglage complet reste fait à la planification.
+- **Q-09 — Agent `analyste` créé dès T3** (prévu en T9) : l'interview s'en sert pour repérer les points où un constructeur devrait deviner.
 
 ## Renvoyé sans trancher (à toi de décider)
 

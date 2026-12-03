@@ -62,6 +62,10 @@ switch (commande) {
       const [src, dst] = destination(racine, f);
       if (!existsSync(dst)) copyFileSync(src, dst);
     }
+    // Autorisations minimales pour que l'interview ne demande pas une permission à chaque réponse enregistrée.
+    // Le réglage complet (bac à sable compris) est fait plus tard par /appforge:planifier.
+    const reglages = join(racine, '.claude', 'settings.json');
+    if (!existsSync(reglages)) ecrireJson(reglages, { permissions: { allow: ['Bash(appforge *)', 'Edit(/projet/**)'] } });
     journal(racine, `Projet créé${nom ? ` : ${nom}` : ''}.`);
     console.log(`Projet appforge créé dans ${racine}/projet`);
     break;

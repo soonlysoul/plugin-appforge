@@ -4,8 +4,8 @@
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
-- Tranches terminées : **T0**, **T1**, **T2**.
-- Prochaine étape : tranche **T3** de `docs/PLAN.md` (interview : skill `creer`).
+- Tranches terminées : **T0**, **T1**, **T2**, **T3**.
+- Prochaine étape : tranche **T4** de `docs/PLAN.md` (maquette).
 
 ## Journal
 ### 2026-12-02 — session 1
@@ -38,3 +38,4 @@
 - **T0 terminée** : `plugin.json`, `marketplace.json`, lanceur `bin/appforge`, skill `aide`. `claude plugin validate . --strict` passe ; `/appforge:aide` répond en `claude -p --plugin-dir` (0,21 $). Choix notés Q-01 à Q-03 dans `docs/QUESTIONS.md`.
 - **T1 terminée** : `scripts/lib`, `etat.mjs`, `taches.mjs` (statuts, preuve, escalade, jalons), modèles `templates/projet/`, hooks SessionStart et PreCompact, skill `statut`. 29 tests verts (`npm test`). Essais réels : une session neuve reçoit le résumé d'état ; `/appforge:statut` répond sans demande de permission (grâce à `allowed-tools`).
 - **T2 terminée** : `verifier-env.sh` (contrôle en lecture seule, conseils par système), `serveur.sh` (port libre, test de santé, arrêt du groupe de processus, portable macOS), `maquette-serveur.mjs`, skill `verifier-environnement`. 34 tests verts. Constat ici : `bwrap` et `socat` absents, Chromium présent dans `/opt/pw-browsers`.
+- **T3 terminée** : skill `creer` + fiches `terrain`, `profils`, `documents`, `stacks` ; `plan.mjs` (index des décisions et du plan), `lib/prd.mjs`, `doc.mjs`, agent `analyste`. 40 tests verts. Essai réel (projet d'essai « liste de courses », dans le scratchpad `courses/`) : questions une à une, réponses enregistrées dans `etat.json`, session neuve qui reprend à la bonne question, BRIEF + PRD (14 exigences E-01…E-14, forme vérifiée par `appforge plan exigences`) + 3 fiches de décision, validation → étape maquette + commit. Coût de l'essai : environ 2,5 $. Défauts trouvés et corrigés : fiches du plugin illisibles directement (→ `appforge doc`), permissions redemandées après le premier message (→ réglages minimaux à l'init).

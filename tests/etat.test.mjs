@@ -61,3 +61,16 @@ test('modele copie un modèle une seule fois', () => {
   assert.notEqual(appforge(d, ['etat', 'modele', '../../etc/passwd']).code, 0);
   assert.notEqual(appforge(d, ['etat', 'modele', 'inconnu.md']).code, 0);
 });
+
+test('init pose des autorisations minimales sans écraser des réglages existants', async () => {
+  const { readFileSync, writeFileSync } = await import('node:fs');
+  const d = dossierTemp();
+  appforge(d, ['etat', 'init']);
+  const r = JSON.parse(readFileSync(join(d, '.claude', 'settings.json'), 'utf8'));
+  assert.deepEqual(r.permissions.allow, ['Bash(appforge *)', 'Edit(/projet/**)']);
+  const d2 = dossierTemp();
+  mkdirSync(join(d2, '.claude'));
+  writeFileSync(join(d2, '.claude', 'settings.json'), '{"model":"x"}');
+  appforge(d2, ['etat', 'init']);
+  assert.equal(readFileSync(join(d2, '.claude', 'settings.json'), 'utf8'), '{"model":"x"}');
+});
