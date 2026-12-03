@@ -6,6 +6,8 @@ allowed-tools: Bash(appforge *), Bash(git status*), Bash(git log *), Bash(git st
 
 # Reprendre après une interruption
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Rien n'est gardé en mémoire d'une conversation à l'autre : tout l'état est dans le dossier `projet/`. Français simple, une commande à la fois.
 
 ## 1. Constater

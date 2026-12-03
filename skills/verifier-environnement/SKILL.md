@@ -8,6 +8,8 @@ argument-hint: "[--mobile]"
 
 # Vérifier l'ordinateur
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Tu parles à une personne qui n'est pas développeuse. Français simple.
 
 1. Lance `appforge verifier-env $ARGUMENTS` (ajoute `--mobile` si le projet est une application mobile : `projet/etat.json` contient `"stack": "expo"`).

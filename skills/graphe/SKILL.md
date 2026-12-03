@@ -7,6 +7,8 @@ allowed-tools: Bash(appforge *), Bash(git add *), Bash(git commit *), Read, Agen
 
 # Carte et explications de l'application
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 But : que la personne comprenne sa propre application sans lire le code. La carte est produite **à partir du code** (elle ne peut pas montrer une boîte qui n'existe pas) ; seuls les textes sont rédigés.
 
 Une commande à la fois, français simple.

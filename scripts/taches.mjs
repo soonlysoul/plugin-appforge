@@ -273,17 +273,18 @@ switch (commande) {
     j.statut = 'valide';
     j.valide_le = maintenant();
     enregistrer();
-    let tag = '';
-    if (dansGit()) {
-      tag = `appforge-jalon-${n}`;
-      const r = git('tag', '-f', tag);
-      if (r.status !== 0) tag = '';
-    }
     const etat = lireEtat(racine);
     const s = suivante(taches);
     etat.etape = s.action === 'termine' ? 'termine' : 'construction';
     ecrireEtat(racine, etat);
+    let tag = dansGit() ? `appforge-jalon-${n}` : '';
     journal(racine, `Jalon ${n} « ${j.nom} » validé par l'utilisateur.${tag ? ` Point de retour : ${tag}.` : ''}`);
+    if (tag) {
+      // Le point de retour doit contenir l'état « jalon validé » : on enregistre d'abord, on étiquette ensuite.
+      git('add', '-A');
+      git('commit', '-m', `Jalon ${n} validé : ${j.nom}`);
+      if (git('tag', '-f', tag).status !== 0) tag = '';
+    }
     console.log(`Jalon ${n} validé.${tag ? ` Point de retour créé : ${tag}.` : ''} ${s.action === 'termine' ? 'Tous les jalons sont validés.' : 'Suite : ' + (s.message || `tranche ${s.tranche?.id}`)}`);
     break;
   }

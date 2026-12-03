@@ -8,6 +8,8 @@ allowed-tools: Bash(appforge *), Read
 
 # Pilote automatique
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Demande reçue : `$ARGUMENTS` (vide → `appforge pilote etat`, puis propose les quatre commandes en une ligne chacune).
 
 Français simple. Une commande à la fois.

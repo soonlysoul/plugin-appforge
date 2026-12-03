@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="appforge">
+  <rect width="64" height="64" rx="14" fill="#1d3557"/>
+  <rect x="18" y="10" width="28" height="44" rx="5" fill="#f1faee"/>
+  <rect x="22" y="16" width="20" height="6" rx="2" fill="#e76f51"/>
+  <rect x="22" y="26" width="20" height="4" rx="2" fill="#a8dadc"/>
+  <rect x="22" y="33" width="14" height="4" rx="2" fill="#a8dadc"/>
+  <path d="M24 46l4 4 10-10" fill="none" stroke="#2a9d8f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

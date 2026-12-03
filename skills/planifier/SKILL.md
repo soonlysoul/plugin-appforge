@@ -7,6 +7,8 @@ allowed-tools: Bash(appforge *), Bash(git add *), Bash(git commit *), Bash(git s
 
 # Planifier : du besoin validé au plan verrouillé
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 C'est la **dernière grande décision** demandée à la personne. Après son accord, la construction avance seule et ne s'arrête qu'aux étapes à essayer, aux vrais blocages et aux limites d'usage. Le plan doit donc être juste, lisible par quelqu'un qui ne code pas, et vérifiable mécaniquement.
 
 Les fiches du plugin se lisent avec `appforge doc <nom>`, une commande à la fois.

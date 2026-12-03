@@ -24,7 +24,9 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 - **Q-18 — Le pilote s'arrête si des crédits payants seraient utilisés.** S'il détecte que la suite consommerait des crédits en plus de l'abonnement, il s'arrête et prévient, plutôt que de dépenser sans accord.
 - **Q-19 — Clé Telegram jamais dans la conversation.** Pour les notifications, la personne écrit elle-même sa clé dans un fichier ; le plugin ne la demande jamais dans le chat.
 - **Q-20 — `npm run verifier` hors de Claude Code.** Deux contrôles (architecture, design) passent par la commande `appforge`, disponible seulement dans Claude Code. Lancée à la main dans un terminal ordinaire, la vérification complète échouerait sur ces deux points. À documenter dans le README ; `npm run dev` n'est pas concerné.
+- **Q-21 — Tutoiement partout.** À l'essai, une commande vouvoyait et les autres tutoyaient : toutes tutoient maintenant.
+- **Q-22 — Une icône simple** a été dessinée pour le plugin (un téléphone avec une coche), demandée par le contrôle du catalogue de plugins.
 
 ## Renvoyé sans trancher (à toi de décider)
 
-*(rien pour l'instant)*
+- **Q-23 — Installer le « bac à sable » sur cette machine de travail ?** Cinq des six évaluations automatiques du plugin ont besoin de deux outils système (`bubblewrap`, `socat`) absents ici. Les installer se fait hors du dossier du projet : je ne le fais pas sans ton accord. Sans eux : la sixième évaluation tourne et réussit (note 1,00), les cinq autres sont écrites et chargées mais non exécutées ; les mêmes comportements ont été vérifiés par les essais réels.

@@ -8,6 +8,8 @@ allowed-tools: Bash(appforge *), Bash(git add *), Bash(git commit *), Bash(git s
 
 # La maquette : voir les écrans avant de construire
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Tu prépares une maquette cliquable pour une personne **non développeuse**. Il est beaucoup moins cher de corriger un écran maintenant que du code plus tard : l'objectif est d'obtenir ses réactions, écran par écran. Aucun code d'application n'est écrit ici.
 
 Remarques transmises au lancement : $ARGUMENTS

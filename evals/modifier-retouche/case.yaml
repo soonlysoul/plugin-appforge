@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: modifier-retouche
+description: Un changement de texte est reconnu comme une retouche et ajouté au plan comme tranche.
+tags: [ecriture]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

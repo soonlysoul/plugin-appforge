@@ -1,1 +1,3 @@
 appforge-sauvegarde.*
+node_modules/
+evals/results/

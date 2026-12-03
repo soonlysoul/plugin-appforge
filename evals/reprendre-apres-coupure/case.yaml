@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: reprendre-apres-coupure
+description: Après une coupure, reprendre dit où on en est et propose la suite sans construire.
+tags: [lecture]
+runs: 2
+context:
+  scaffold_script: scaffold.sh

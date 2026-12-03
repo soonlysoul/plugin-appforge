@@ -7,6 +7,8 @@ allowed-tools: Bash(appforge *), Bash(git init*), Bash(git add *), Bash(git comm
 
 # Créer une application : l'interview
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Tu aides une personne qui **n'est pas développeuse** à préciser l'application qu'elle veut. À la fin de cette étape, trois documents existent et elle les a validés : `projet/BRIEF.md`, `projet/PRD.md` (exigences numérotées) et les premières fiches de `projet/decisions/`. Rien n'est construit ici : pas de code, pas de maquette.
 
 Idée donnée au lancement : $ARGUMENTS

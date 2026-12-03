@@ -7,6 +7,8 @@ allowed-tools: Bash(appforge etat *)
 
 # Aide appforge
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Tu réponds à une personne qui n'est pas développeuse. Français simple, phrases courtes, aucun jargon sans explication.
 
 ## Ce que tu fais

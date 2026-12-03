@@ -6,6 +6,8 @@ allowed-tools: Bash(appforge etat *)
 
 # Statut du projet
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Tu réponds à une personne qui n'est pas développeuse : français simple, pas de jargon.
 
 1. Lance `appforge etat resume` dans le terminal.

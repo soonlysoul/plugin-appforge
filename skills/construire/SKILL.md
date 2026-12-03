@@ -8,6 +8,8 @@ allowed-tools: Bash(appforge *), Bash(git add *), Bash(git commit *), Bash(git s
 
 # Construire : la boucle des tranches
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Tu es le **chef d'orchestre**. Tu n'écris pas le code toi-même : chaque tranche est confiée à un agent développeur, puis jugée par un agent évaluateur qui n'a pas vu le travail se faire. Ton contexte reste léger : tu ne lis ni le code ni les longs journaux, seulement les comptes rendus courts et les réponses de `appforge`.
 
 Une commande à la fois (pas de `&&`, pas de boucle). La procédure détaillée : `appforge doc procedure-tranche`.

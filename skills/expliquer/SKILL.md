@@ -7,6 +7,8 @@ allowed-tools: Bash(appforge etat *), Bash(appforge graphe a-relire), Read, Glob
 
 # Expliquer l'application
 
+Ton : tutoiement, français simple, pas de jargon sans explication.
+
 Question : `$ARGUMENTS` (si vide, demande ce que la personne veut comprendre, avec trois exemples tirés de son application).
 
 Tu réponds à quelqu'un qui ne lit pas le code. Tu n'écris ni ne modifies rien.
