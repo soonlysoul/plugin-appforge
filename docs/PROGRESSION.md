@@ -4,8 +4,8 @@
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
-- Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**, **T6**, **T7**, **T8**, **T9**, **T10**.
-- Prochaine étape : essais réels en cours (**T11**) : construction de « courses », import de « petit » ; puis `graphe`, `modifier`, `annuler`, pilote avec le vrai claude, version Expo (**T12**). **T13** : évaluations écrites, 1/6 exécutable ici (voir Q-23). **T14** : README, LICENSE, CHANGELOG écrits — reste à demander le nom d'auteur, puis l'accord pour créer le dépôt GitHub et pousser.
+- Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**, **T6**, **T7**, **T8**, **T9**, **T10**, **T13**.
+- Prochaine étape : essais réels (**T11**/**T12**) : pilote automatique avec le vrai claude sur « courses » (reprise après coupure en cours), puis `graphe`, `modifier`, `annuler`. **T14** : README, LICENSE, CHANGELOG écrits — reste à demander le nom d'auteur, puis l'accord pour créer le dépôt GitHub et pousser.
 
 ## Journal
 ### 2026-12-02 — session 1
@@ -46,3 +46,4 @@
 - **T8 terminée** : comprendre — graphe.mjs (carte produite depuis le code, textes depuis les fiches), page autonome vérifiée au navigateur (0 erreur console, clic → explication, demande de changement, vue liste, recherche), agent rédacteur, skills graphe et expliquer, 6 modèles de documents.
 - **T9 terminée** : modifier et annuler — skill modifier (voie rapide / parcours complet), annuler.mjs (aperçu de ce qui serait défait, retour au point validé avec étiquette de secours), jalon enregistré avant étiquetage.
 - **T10 terminée** : publier et importer — skills publier (arrêts obligatoires avant compte, dépense, envoi) et importer ; fiche publication. Essai réel d'importer sur un petit projet existant : analyse juste, mode « accompagné » annoncé, 3 questions posées. Aussi : évaluations (6 cas), README, licence, journal des versions, icône.
+- **T13 terminée** : évaluations — 6 cas (`creer`, `statut`, `reprendre`, `modifier` ×2, `expliquer`) exécutés avec `claude plugin eval` après installation du bac à sable (accord de l'utilisateur) : 6/6 à 1,00. Défaut trouvé et corrigé : la commande `appforge` n'était pas trouvée dans certains environnements → le hook de démarrage l'ajoute au PATH.
