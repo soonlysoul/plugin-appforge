@@ -7,6 +7,9 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 - **Q-01 — Nom d'auteur dans le plugin.** J'ai mis « appforge » comme auteur dans `plugin.json` et `marketplace.json`, faute de connaître le nom que tu veux afficher. À remplacer par ton nom ou ton pseudo GitHub au moment de la publication (T14).
 - **Q-02 — Lanceur `appforge`.** Les scripts du plugin s'appellent par une seule commande, `appforge <script>` (dossier `bin/`), plutôt que par leur chemin complet. Raison : le chemin d'installation du plugin change à chaque mise à jour.
 - **Q-03 — Version.** `version: 0.1.0` est écrite dès maintenant dans `plugin.json` (sinon la validation stricte signale un avertissement). Conséquence : les utilisateurs ne reçoivent une mise à jour que lorsque ce numéro change.
+- **Q-04 — Preuve qu'une tranche est finie.** `appforge taches valider` exige trois choses : la commande de preuve réussit, un rapport d'évaluation « accepté » écrit pendant l'essai en cours, et tous les mutants détectés s'il y en a. Un plan verrouillé est protégé par une empreinte : une modification à la main est détectée et refusée.
+- **Q-05 — Travail abandonné.** Quand une tranche est bloquée, son code inachevé est mis de côté avec `git stash` (récupérable) plutôt qu'effacé.
+- **Q-06 — Autorisation de la commande `appforge`.** Les skills pré-autorisent la commande `appforge …` (essai réel : sans cela, Claude demande une permission pour lire l'état).
 
 ## Renvoyé sans trancher (à toi de décider)
 

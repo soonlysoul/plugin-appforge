@@ -4,8 +4,8 @@
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
-- Tranches terminées : **T0**.
-- Prochaine étape : tranche **T1** de `docs/PLAN.md` (état et modèles).
+- Tranches terminées : **T0**, **T1**.
+- Prochaine étape : tranche **T2** de `docs/PLAN.md` (environnement).
 
 ## Journal
 ### 2026-12-02 — session 1
@@ -36,3 +36,4 @@
 
 ### 2026-12-03 — session 3
 - **T0 terminée** : `plugin.json`, `marketplace.json`, lanceur `bin/appforge`, skill `aide`. `claude plugin validate . --strict` passe ; `/appforge:aide` répond en `claude -p --plugin-dir` (0,21 $). Choix notés Q-01 à Q-03 dans `docs/QUESTIONS.md`.
+- **T1 terminée** : `scripts/lib`, `etat.mjs`, `taches.mjs` (statuts, preuve, escalade, jalons), modèles `templates/projet/`, hooks SessionStart et PreCompact, skill `statut`. 29 tests verts (`npm test`). Essais réels : une session neuve reçoit le résumé d'état ; `/appforge:statut` répond sans demande de permission (grâce à `allowed-tools`).

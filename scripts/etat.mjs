@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+// Lit et écrit projet/etat.json. Voir « appforge etat aide ».
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { analyserArgs, cheminEtat, echouer, ecrireEtat, ecrireJson, journal, lireEtat, MODELES, racineOuErreur, trouverRacine } from './lib/projet.mjs';
+import { ETAPES, etatInitial, resume, situation } from './lib/etat.mjs';
+
+const AIDE = `Usage : appforge etat <commande>
+  init [--nom "Nom"]        crée le dossier projet/ dans le dossier courant (sans rien écraser)
+  resume                    où en est le projet, en quelques lignes
+  situation                 la même chose en JSON détaillé
+  lire [chemin]             affiche l'état, ou une valeur (ex. : interview.reponses)
+  ecrire <chemin> <valeur>  modifie une valeur (JSON si possible, sinon texte)
+  etape <nom>               change d'étape : ${ETAPES.join(', ')}
+  modele <fichier>          copie un modèle dans le projet s'il n'existe pas (ex. : BRIEF.md, AGENTS.md)
+  modeles                   liste les modèles disponibles`;
+
+const [commande, ...reste] = process.argv.slice(2);
+const { options, libres } = analyserArgs(reste);
+
+function lister(dossier, prefixe = '') {
+  const res = [];
+  for (const f of readdirSync(dossier)) {
+    const p = join(dossier, f);
+    if (statSync(p).isDirectory()) res.push(...lister(p, prefixe + f + '/'));
+    else res.push(prefixe + f);
+  }
+  return res;
+}
+
+/** Où va un modèle : ceux de templates/projet/ vont dans projet/, les autres à la racine. */
+function destination(racine, nom) {
+  if (existsSync(join(MODELES, 'projet', nom))) return [join(MODELES, 'projet', nom), join(racine, 'projet', nom)];
+  if (existsSync(join(MODELES, nom))) {
+    const cible = { 'settings.json': '.claude/settings.json', 'gitignore': '.gitignore', 'env.example': '.env.example', 'dependency-cruiser.cjs': '.dependency-cruiser.cjs' }[nom] || nom;
+    return [join(MODELES, nom), join(racine, cible)];
+  }
+  return null;
+}
+
+function naviguer(objet, chemin) {
+  return chemin.split('.').reduce((o, k) => (o == null ? undefined : o[k]), objet);
+}
+
+switch (commande) {
+  case undefined:
+  case 'aide':
+    console.log(AIDE);
+    break;
+  case 'init': {
+    const racine = process.cwd();
+    if (existsSync(cheminEtat(racine))) {
+      console.log('Ce dossier est déjà un projet appforge.\n' + resume(racine));
+      break;
+    }
+    const parent = trouverRacine(dirname(racine));
+    if (parent) echouer(`Ce dossier est à l'intérieur d'un autre projet appforge (${parent}).`);
+    mkdirSync(join(racine, 'projet'), { recursive: true });
+    const nom = typeof options.nom === 'string' ? options.nom : '';
+    ecrireJson(cheminEtat(racine), etatInitial(nom));
+    for (const f of ['PROGRESSION.md', 'QUESTIONS.md', 'BLOCAGES.md', 'taches.json']) {
+      const [src, dst] = destination(racine, f);
+      if (!existsSync(dst)) copyFileSync(src, dst);
+    }
+    journal(racine, `Projet créé${nom ? ` : ${nom}` : ''}.`);
+    console.log(`Projet appforge créé dans ${racine}/projet`);
+    break;
+  }
+  case 'resume':
+    console.log(resume(racineOuErreur()));
+    break;
+  case 'situation': {
+    const s = situation(racineOuErreur());
+    console.log(JSON.stringify({ etape: s.etat.etape, nom: s.etat.nom, type: s.etat.type, stack: s.etat.stack, compte: s.compte, jalon: s.jalon, suivante: s.suivante, prochaine: s.prochaine, questions: s.questions, blocages: s.blocages, plan_intact: s.integre }, null, 2));
+    break;
+  }
+  case 'lire': {
+    const etat = lireEtat(racineOuErreur());
+    const v = libres[0] ? naviguer(etat, libres[0]) : etat;
+    console.log(typeof v === 'string' ? v : JSON.stringify(v ?? null, null, 2));
+    break;
+  }
+  case 'ecrire': {
+    const racine = racineOuErreur();
+    const [chemin, ...morceaux] = libres;
+    if (!chemin || morceaux.length === 0) echouer('Usage : appforge etat ecrire <chemin> <valeur>');
+    const brut = morceaux.join(' ');
+    let valeur;
+    try {
+      valeur = JSON.parse(brut);
+    } catch {
+      valeur = brut;
+    }
+    if (chemin === 'etape' && !ETAPES.includes(valeur)) echouer(`Étape inconnue : ${valeur} (attendu : ${ETAPES.join(', ')})`);
+    const etat = lireEtat(racine);
+    const cles = chemin.split('.');
+    let o = etat;
+    for (const k of cles.slice(0, -1)) {
+      if (o[k] == null || typeof o[k] !== 'object') o[k] = {};
+      o = o[k];
+    }
+    o[cles.at(-1)] = valeur;
+    ecrireEtat(racine, etat);
+    console.log(`${chemin} = ${JSON.stringify(valeur)}`);
+    break;
+  }
+  case 'etape': {
+    const racine = racineOuErreur();
+    const nom = libres[0];
+    if (!ETAPES.includes(nom)) echouer(`Étape inconnue : ${nom} (attendu : ${ETAPES.join(', ')})`);
+    const etat = lireEtat(racine);
+    const avant = etat.etape;
+    etat.etape = nom;
+    ecrireEtat(racine, etat);
+    if (avant !== nom) journal(racine, `Étape : ${avant} → ${nom}.`);
+    console.log(`Étape : ${nom}`);
+    break;
+  }
+  case 'modele': {
+    const racine = racineOuErreur();
+    const nom = libres[0];
+    if (!nom || nom.includes('..')) echouer('Usage : appforge etat modele <fichier> (voir « appforge etat modeles »)');
+    const d = destination(racine, nom);
+    if (!d) echouer(`Modèle inconnu : ${nom}. Liste : appforge etat modeles`);
+    const [src, dst] = d;
+    if (existsSync(dst)) {
+      console.log(`Déjà présent, non modifié : ${dst}`);
+      break;
+    }
+    mkdirSync(dirname(dst), { recursive: true });
+    if (statSync(src).isDirectory()) cpSync(src, dst, { recursive: true });
+    else copyFileSync(src, dst);
+    console.log(`Créé depuis le modèle : ${dst}`);
+    break;
+  }
+  case 'modeles':
+    console.log(lister(MODELES).join('\n'));
+    console.log(`\nDossier des modèles : ${MODELES}`);
+    break;
+  default:
+    echouer(`Commande inconnue : ${commande}\n${AIDE}`, 2);
+}

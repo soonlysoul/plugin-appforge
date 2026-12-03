@@ -2,6 +2,7 @@
 name: aide
 description: Affiche la liste des commandes du plugin appforge et conseille la prochaine action. À utiliser quand l'utilisateur demande comment se servir d'appforge ou quelles commandes existent.
 disable-model-invocation: true
+allowed-tools: Bash(appforge etat *)
 ---
 
 # Aide appforge
