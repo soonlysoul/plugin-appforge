@@ -11,7 +11,7 @@ Ton : tutoiement, français simple, pas de jargon sans explication.
 
 But : pouvoir continuer une application existante avec les mêmes garanties qu'un projet né dans appforge (plan, tranches prouvées, explications), **sans modifier son code pendant l'import**.
 
-Français simple, une commande à la fois. Tu n'installes rien et tu ne lances pas l'application sans le dire.
+Français simple, une commande à la fois. Les fichiers s'écrivent avec l'outil d'écriture, pas par une commande du terminal. Les modèles se copient avec `appforge etat modele <nom>` (liste : `appforge etat modeles`) puis se lisent dans le projet ; les fiches avec `appforge doc <nom>` : rien ne se lit directement dans le dossier du plugin. Tu n'installes rien et tu ne lances pas l'application sans le dire.
 
 ## 1. Regarder avant de toucher
 

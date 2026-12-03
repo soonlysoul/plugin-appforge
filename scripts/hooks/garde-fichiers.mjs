@@ -5,6 +5,7 @@
 //  - projet/evaluations/ : écrit par l'agent évaluateur seulement ; et l'évaluateur n'écrit rien d'autre
 import { relative, resolve, sep } from 'node:path';
 import { executer } from './commun.mjs';
+import { lireTaches } from '../lib/projet.mjs';
 
 const refuser = (raison) => {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: raison } }));
@@ -46,8 +47,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const outil = entree.tool_name || '';
     const donnees = entree.tool_input || {};
     const agent = entree.agent_type || '';
+    // Tant que le plan n'est pas verrouillé, taches.json s'écrit librement (c'est /appforge:planifier qui le rédige).
+    let verrouille = true;
+    try {
+      verrouille = lireTaches(racine).verrouille === true;
+    } catch {
+      /* fichier illisible : on protège */
+    }
+    const planLibre = (raison) => (!verrouille && raison && raison.includes('taches.json') ? null : raison);
     if (outil === 'Bash') {
-      const raison = refusCommande(donnees.command, agent);
+      const raison = planLibre(refusCommande(donnees.command, agent));
       if (raison) refuser(raison);
       return;
     }
@@ -55,7 +64,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (!chemin) return;
     const absolu = resolve(entree.cwd || racine, chemin);
     if (absolu !== racine && !absolu.startsWith(racine + sep)) return; // hors du projet : pas notre affaire
-    const raison = refusFichier(relative(racine, absolu).split(sep).join('/'), agent);
+    const raison = planLibre(refusFichier(relative(racine, absolu).split(sep).join('/'), agent));
     if (raison) refuser(raison);
   });
 }

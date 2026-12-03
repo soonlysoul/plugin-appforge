@@ -50,6 +50,9 @@ test('garde : le hook répond « deny » dans un projet et se tait ailleurs', ()
   assert.equal(ok.out, '');
   const rel = hook('garde-fichiers.mjs', d, { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: 'projet/evaluations/T-01.md' }, agent_type: 'appforge:evaluateur' });
   assert.equal(rel.out, '');
+  const libre = projet({ verrouiller: false });
+  assert.equal(hook('garde-fichiers.mjs', libre, { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: 'projet/taches.json' } }).out, '', 'plan non verrouillé : écriture libre');
+  assert.match(hook('garde-fichiers.mjs', libre, { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: '.env' } }).out, /deny/);
   const hors = hook('garde-fichiers.mjs', d, { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: '/tmp/ailleurs/taches.json' } });
   assert.equal(hors.out, '');
 });
