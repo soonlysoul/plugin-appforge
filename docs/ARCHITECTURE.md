@@ -68,6 +68,7 @@ Tous sous `skills/<nom>/SKILL.md`, courts (objectif : moins de 150 lignes), le d
 | Agent | Quand | Droits | Pourquoi séparé |
 |---|---|---|---|
 | `developpeur` | Une tranche, en mode interactif | lecture, écriture, terminal | contexte neuf par tranche, garde la session principale légère |
+| `developpeur-renfort` | Troisième essai d'une tranche | idem, effort élevé, meilleur modèle si autorisé | escalade après échec (D-31) |
 | `evaluateur` | Après chaque tranche, toujours | lecture + terminal (navigateur), **pas d'écriture dans le code** | regard indépendant : il n'a pas vu le raisonnement du développeur |
 | `redacteur` | À chaque jalon | écriture limitée à `docs/comprendre/` et aux textes du graphe | gros volume de lecture, hors du contexte principal |
 | `analyste` | `modifier`, `importer` | lecture seule | analyse d'impact sans encombrer la session |
@@ -93,7 +94,10 @@ Protections anti-boucle du hook `Stop` : boucle liée à l'identifiant de sessio
 | Script | Rôle |
 |---|---|
 | `etat.mjs` | Lit/écrit `projet/etat.json`, produit le résumé de statut. |
-| `taches.mjs` | `suivante`, `demarrer`, `valider`, `echec`, `bloquer`, `verrouiller`. `valider` exige tests verts + rapport d'évaluation « accepté ». Seul moyen de changer un statut. |
+| `taches.mjs` | `suivante`, `demarrer`, `valider`, `echec`, `bloquer`, `verrouiller`. `valider` relance la `preuve`, exige le rapport d'évaluation « accepté » et les mutants détectés. Seul moyen de changer un statut. |
+| `plan.mjs` | Régénère l'index et le graphe de dépendances de `PLAN.md`, et l'index `DECISIONS.md`. |
+| `mutants.mjs` | Applique chaque erreur volontaire, lance la preuve, attend un échec, restaure le code. |
+| `design.mjs` | Vérifie que `DESIGN.md`, les tokens et le code concordent. |
 | `coherence.mjs` | Chaque exigence indispensable a une tranche ; chaque écran de maquette est couvert ; dépendances sans cycle. |
 | `serveur.sh` | Serveur de développement : port libre, démarrage en arrière-plan, test de santé, arrêt. |
 | `maquette-serveur.mjs` | Sert la maquette en HTTP local (les outils de navigateur refusent `file://`). |
@@ -126,16 +130,19 @@ projet/
   etat.json                étape en cours, avancement de l'interview, boucle active
   BRIEF.md                 le besoin, en une page
   PRD.md                   exigences numérotées E-01… : indispensable / important / plus tard
-  DECISIONS.md             choix datés et leurs raisons (MADR simplifié)
-  PLAN.md                  vue d'ensemble : jalons et liste des tranches
+  DECISIONS.md             index généré des décisions
+  decisions/NNN-titre.md   une fiche par décision : date, statut, contexte, alternatives, conséquences, fonctionnalités concernées
+  DESIGN.md                le système de design en mots (ambiance, règles, ton des textes)
+  PLAN.md                  index des jalons et tranches + graphe de dépendances généré
   phases/jalon-N-nom.md    tranches détaillées du jalon (écrites juste avant), bilan à la fin
   taches.json              statut machine des tranches (modifié par script uniquement)
   PROGRESSION.md           journal session par session + prochaine étape
-  QUESTIONS.md             hypothèses prises en autonomie, à revoir au jalon
+  QUESTIONS.md             « À valider » et « Renvoyé sans trancher », à revoir au jalon
   BLOCAGES.md              problèmes non résolus
-  CONVENTIONS.md           règles de code, organisation des dossiers
+  CONVENTIONS.md           règles de code, pièges rencontrés, grille de revue de l'évaluateur
   maquette/                index.html, tokens.css, tokens.json, captures/
   evaluations/T-NN.md      rapport de l'évaluateur + captures
+  evaluations/T-NN.mutants.json   erreurs volontaires rejouées pour vérifier les tests
   journal/pilote.log       journal du pilote automatique
 docs/comprendre/           comment-marche-mon-app, parcours, lexique, ou-modifier-quoi,
                            faq, lancer-l-app, graphe.html, graphe.json
@@ -143,7 +150,7 @@ src/features/<nom>/        code par fonctionnalité + feature.json (nom, écrans
 tests/e2e/                 parcours enregistrés
 ```
 
-Une tranche dans `taches.json` : `id`, `titre`, `jalon`, `exigences[]`, `ecrans[]`, `dependances[]`, `complexite` (1-10, redécoupage au-dessus de 6), `criteres[]`, `statut` (`a_faire` | `en_cours` | `validee` | `bloquee`), `essais`. Après verrouillage, seuls `statut` et `essais` changent.
+Une tranche dans `taches.json` : `id`, `titre`, `type` (`socle` | `fonctionnalite` | `retouche` | `humain`), `preuve` (commande), `depense` (coût hors abonnement, « aucune » par défaut), `jalon`, `exigences[]`, `ecrans[]`, `dependances[]`, `complexite` (1-10, redécoupage au-dessus de 6), `criteres[]`, `statut` (`a_faire` | `en_cours` | `validee` | `bloquee`), `essais`. Après verrouillage, seuls `statut` et `essais` changent.
 
 ## 5. Pilote automatique (`pilote.sh`)
 

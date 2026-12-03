@@ -22,3 +22,4 @@
 - Reste : validation du récapitulatif, puis Phase 2.
 - Récapitulatif validé avec une correction : licence MIT (et non Apache 2.0). Analyse « sous-agent par tranche » demandée → D-12 dans docs/DECISIONS.md.
 - Phase 2 écrite : docs/ARCHITECTURE.md, docs/PLAN.md, docs/DECISIONS.md. Écart signalé : D-09 (pas de serveur MCP démarré d'office par le plugin).
+- 2026-12-03 : analyses demandées (escalade effort/modèle, fichiers .md supplémentaires) → D-31 à D-39 ; ARCHITECTURE et PLAN mis à jour. Toujours en attente de l'accord.
