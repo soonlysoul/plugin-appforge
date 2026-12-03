@@ -13,6 +13,10 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 - **Q-07 — Lecture des fiches du plugin.** Essai réel : Claude se voit refuser la lecture directe des fiches de référence (elles sont hors du dossier du projet). Elles se lisent donc par une commande, `appforge doc <nom>`.
 - **Q-08 — Autorisations dès le départ.** `appforge etat init` crée un `.claude/settings.json` minimal dans le projet (commande `appforge` et écriture dans `projet/` autorisées), sinon l'interview demanderait une permission à chaque réponse enregistrée. Le réglage complet reste fait à la planification.
 - **Q-09 — Agent `analyste` créé dès T3** (prévu en T9) : l'interview s'en sert pour repérer les points où un constructeur devrait deviner.
+- **Q-10 — Gabarit de maquette dans `templates/projet/maquette/`** (l'architecture disait `templates/maquette/`) : il se copie ainsi directement dans `projet/maquette/`.
+- **Q-11 — Captures sans rien installer.** `appforge capture` utilise le Playwright du projet s'il existe, sinon celui de la machine ; s'il n'y en a aucun, la commande `maquette` demande l'accord avant d'installer (dans le dossier du projet, environ 150 Mo).
+- **Q-12 — Maquette en un seul fichier.** `appforge design page` produit `maquette-autonome.html`, ouvrable par double-clic : utile quand on travaille à distance, où une adresse locale ne s'ouvre pas.
+- **Q-13 — Node 22 minimum** (au lieu de 20) : la base SQLite intégrée à Node, utilisée par la fiche Next.js, le demande.
 
 ## Renvoyé sans trancher (à toi de décider)
 

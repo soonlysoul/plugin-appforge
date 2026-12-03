@@ -1,0 +1,40 @@
+/* Design tokens : les valeurs du design, à un seul endroit.
+   Source unique : ce fichier. tokens.json est généré par « appforge design tokens ».
+   Noms : --<famille>-<nom>. Familles : couleur, police, texte, espace, rayon, ombre.
+   Les valeurs ci-dessous sont un point de départ neutre : remplace-les par celles du projet. */
+:root {
+  /* Couleurs */
+  --couleur-fond: #f7f7f5;
+  --couleur-surface: #ffffff;
+  --couleur-texte: #1c1d1f;
+  --couleur-texte-discret: #5b5f66;
+  --couleur-bordure: #d9dbdf;
+  --couleur-primaire: #1f5fbf;
+  --couleur-sur-primaire: #ffffff;
+  --couleur-succes: #1e7a46;
+  --couleur-danger: #b3261e;
+  --couleur-focus: #1f5fbf;
+
+  /* Polices (polices du système : rien à télécharger) */
+  --police-texte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --police-titre: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Tailles de texte */
+  --texte-petit: 0.875rem;
+  --texte-normal: 1rem;
+  --texte-grand: 1.25rem;
+  --texte-titre: 1.75rem;
+
+  /* Espacements */
+  --espace-1: 4px;
+  --espace-2: 8px;
+  --espace-3: 12px;
+  --espace-4: 16px;
+  --espace-5: 24px;
+  --espace-6: 32px;
+
+  /* Formes */
+  --rayon-petit: 6px;
+  --rayon-moyen: 12px;
+  --ombre-carte: 0 1px 3px rgba(0, 0, 0, 0.12);
+}

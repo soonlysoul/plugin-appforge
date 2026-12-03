@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maquette — {{NOM}}</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="cadre.css">
+  <style>
+    /* Styles de l'application maquettée. Uniquement des tokens : var(--couleur-…), var(--espace-…), etc.
+       Aucune couleur écrite en dur ici (vérifié par « appforge design verifier »). */
+    #app { font-family: var(--police-texte); font-size: var(--texte-normal); color: var(--couleur-texte); background: var(--couleur-fond); min-height: 100%; }
+    #app h1 { font-family: var(--police-titre); font-size: var(--texte-titre); margin: 0 0 var(--espace-4); }
+    .ecran { padding: var(--espace-4); }
+    .bouton { font: inherit; padding: var(--espace-3) var(--espace-4); min-height: 44px; border: 0; border-radius: var(--rayon-petit); background: var(--couleur-primaire); color: var(--couleur-sur-primaire); cursor: pointer; }
+    .bouton:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--couleur-focus); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <!-- Un écran = une <section data-ecran="identifiant" data-titre="Nom lisible">.
+       Les identifiants sont ceux du tableau « Écrans » de projet/PRD.md.
+       Pour passer d'un écran à l'autre : data-aller="identifiant" sur un bouton ou un lien.
+       La barre d'outils, le cadre de téléphone et les remarques sont ajoutés par cadre.js : ne pas les recréer. -->
+  <main id="app">
+    <section class="ecran" data-ecran="accueil" data-titre="Accueil">
+      <h1>{{Titre}}</h1>
+      <p>{{Contenu réel de l'application, pas du texte de remplissage.}}</p>
+      <button class="bouton" data-aller="accueil">{{Action principale}}</button>
+    </section>
+  </main>
+  <script src="cadre.js"></script>
+</body>
+</html>

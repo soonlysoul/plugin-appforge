@@ -1,0 +1,33 @@
+/* Habillage de la maquette (barre d'outils, cadre de téléphone, remarques).
+   Fourni par appforge : ne fait pas partie du design de l'application, ne pas modifier. */
+html, body { margin: 0; height: 100%; }
+body.af-habille { background: #e9eaec; font-family: system-ui, sans-serif; display: flex; flex-direction: column; }
+#af-barre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: #23262b; color: #fff; font-size: 14px; }
+#af-barre strong { margin-right: 8px; }
+#af-barre select, #af-barre button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #555a63; background: #33373e; color: #fff; cursor: pointer; }
+#af-barre button[aria-pressed="true"] { background: #fff; color: #23262b; }
+#af-barre .af-pousse { margin-left: auto; }
+#af-scene { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 16px; overflow: auto; justify-content: center; align-items: flex-start; }
+#af-cadre { background: #fff; overflow: auto; position: relative; }
+#af-cadre.af-telephone { width: 390px; height: 844px; max-height: calc(100vh - 90px); border: 10px solid #23262b; border-radius: 36px; box-shadow: 0 10px 30px rgba(0,0,0,.25); flex: none; }
+#af-cadre.af-ordinateur { width: 100%; max-width: 1280px; min-height: 600px; border: 1px solid #c5c8cd; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+body.af-nu #af-barre, body.af-nu #af-panneau { display: none; }
+body.af-nu { display: block; background: none; }
+body.af-nu #af-scene { display: block; padding: 0; overflow: visible; }
+body.af-nu #af-cadre { width: auto; height: auto; max-height: none; max-width: none; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+#af-panneau { width: 300px; flex: none; background: #fff; border-radius: 8px; padding: 12px; font-size: 14px; color: #23262b; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+#af-panneau[hidden] { display: none; }
+#af-panneau h2 { font-size: 15px; margin: 0 0 8px; }
+#af-panneau ol { padding-left: 20px; margin: 0 0 12px; }
+#af-panneau li { margin-bottom: 8px; }
+#af-panneau li button { font: inherit; font-size: 12px; margin-left: 6px; border: 0; background: none; color: #b3261e; cursor: pointer; text-decoration: underline; }
+#af-panneau .af-copier { font: inherit; width: 100%; padding: 8px; border-radius: 6px; border: 0; background: #23262b; color: #fff; cursor: pointer; }
+#af-panneau p { color: #5b5f66; margin: 0 0 8px; }
+body.af-remarques #af-cadre * { cursor: crosshair !important; }
+body.af-remarques #af-cadre *:hover { outline: 2px dashed #d9480f; outline-offset: 1px; }
+.af-marque { outline: 2px solid #d9480f !important; outline-offset: 1px; }
+#af-dialogue { border: 0; border-radius: 10px; padding: 16px; width: min(420px, 90vw); box-shadow: 0 10px 40px rgba(0,0,0,.3); font-family: system-ui, sans-serif; }
+#af-dialogue textarea { width: 100%; min-height: 90px; font: inherit; box-sizing: border-box; margin: 8px 0; }
+#af-dialogue .af-actions { display: flex; gap: 8px; justify-content: flex-end; }
+#af-dialogue button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid #c5c8cd; background: #fff; cursor: pointer; }
+#af-dialogue button[value="ok"] { background: #23262b; color: #fff; border-color: #23262b; }

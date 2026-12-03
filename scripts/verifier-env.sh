@@ -38,8 +38,8 @@ fi
 echo "== Indispensable =="
 if a node; then
   v="$(node -p 'process.versions.node')"; maj="${v%%.*}"
-  if [ "$maj" -ge 20 ]; then ligne "[OK]" "Node.js" "version $v"
-  else ligne "[MANQUE]" "Node.js" "version $v trop ancienne : il faut la 20 ou plus (https://nodejs.org)"; manque=1; fi
+  if [ "$maj" -ge 22 ]; then ligne "[OK]" "Node.js" "version $v"
+  else ligne "[MANQUE]" "Node.js" "version $v trop ancienne : il faut la 22 ou plus (https://nodejs.org)"; manque=1; fi
 else ligne "[MANQUE]" "Node.js" "absent : installer la version LTS depuis https://nodejs.org"; manque=1; fi
 if a npm; then ligne "[OK]" "npm" "version $(npm --version 2>/dev/null)"; else ligne "[MANQUE]" "npm" "absent : il est fourni avec Node.js"; manque=1; fi
 if a git; then
