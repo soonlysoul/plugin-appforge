@@ -1,0 +1,29 @@
+# Dépendances et fichiers générés
+node_modules/
+.next/
+.expo/
+dist/
+build/
+out/
+coverage/
+
+# Secrets : jamais dans l'historique
+.env
+.env.local
+.env.*.local
+
+# Données locales
+*.db
+*.db-journal
+*.sqlite
+data/
+
+# Outils de test et de capture
+test-results/
+playwright-report/
+.playwright-cli/
+
+# Fichiers de travail d'appforge
+projet/journal/
+projet/maquette/captures/
+.claude/settings.local.json

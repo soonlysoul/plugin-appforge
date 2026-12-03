@@ -13,7 +13,8 @@ const AIDE = `Usage : appforge etat <commande>
   ecrire <chemin> <valeur>  modifie une valeur (JSON si possible, sinon texte)
   etape <nom>               change d'étape : ${ETAPES.join(', ')}
   modele <fichier>          copie un modèle dans le projet s'il n'existe pas (ex. : BRIEF.md, AGENTS.md)
-  modeles                   liste les modèles disponibles`;
+  modeles                   liste les modèles disponibles
+  boucle demarrer|arreter|etat   boucle de construction interactive (voir /appforge:construire)`;
 
 const [commande, ...reste] = process.argv.slice(2);
 const { options, libres } = analyserArgs(reste);
@@ -31,6 +32,9 @@ function lister(dossier, prefixe = '') {
 /** Où va un modèle : ceux de templates/projet/ vont dans projet/, les autres à la racine. */
 function destination(racine, nom) {
   if (existsSync(join(MODELES, 'projet', nom))) return [join(MODELES, 'projet', nom), join(racine, 'projet', nom)];
+  // Fichiers propres à une stack : templates/stacks/<stack>/<fichier> → <fichier> à la racine du projet.
+  const stack = /^stacks\/[a-z0-9-]+\/(.+)$/.exec(nom);
+  if (stack && existsSync(join(MODELES, nom))) return [join(MODELES, nom), join(racine, stack[1])];
   if (existsSync(join(MODELES, nom))) {
     const cible = { 'settings.json': '.claude/settings.json', 'gitignore': '.gitignore', 'env.example': '.env.example', 'dependency-cruiser.cjs': '.dependency-cruiser.cjs' }[nom] || nom;
     return [join(MODELES, nom), join(racine, cible)];
@@ -135,6 +139,30 @@ switch (commande) {
     if (statSync(src).isDirectory()) cpSync(src, dst, { recursive: true });
     else copyFileSync(src, dst);
     console.log(`Créé depuis le modèle : ${dst}`);
+    break;
+  }
+  case 'boucle': {
+    // Boucle de construction interactive : le hook Stop relance Claude tant qu'elle est active.
+    const racine = racineOuErreur();
+    const etat = lireEtat(racine);
+    const action = libres[0];
+    if (action === 'demarrer') {
+      const max = Number(options.max || 10);
+      etat.boucle = { active: true, session_id: typeof options.session === 'string' && !options.session.includes('CLAUDE_SESSION_ID') ? options.session : null, iterations: 0, max_iterations: Number.isInteger(max) && max > 0 ? max : 10, sans_progres: 0, signature: null, demarree_le: new Date().toISOString() };
+      ecrireEtat(racine, etat);
+      journal(racine, `Boucle de construction démarrée (${etat.boucle.max_iterations} relances au plus).`);
+      console.log(`Boucle de construction active (${etat.boucle.max_iterations} relances au plus).`);
+    } else if (action === 'arreter') {
+      const raison = typeof options.raison === 'string' ? options.raison : "arrêt demandé";
+      if (etat.boucle?.active) {
+        etat.boucle = { ...etat.boucle, active: false, arret: raison };
+        ecrireEtat(racine, etat);
+        journal(racine, `Boucle de construction arrêtée : ${raison}.`);
+      }
+      console.log('Boucle de construction arrêtée.');
+    } else if (action === 'etat' || action === undefined) {
+      console.log(JSON.stringify(etat.boucle ?? null, null, 2));
+    } else echouer('Usage : appforge etat boucle demarrer [--session id] [--max 10] | arreter [--raison "…"] | etat');
     break;
   }
   case 'modeles':

@@ -17,6 +17,9 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 - **Q-11 — Captures sans rien installer.** `appforge capture` utilise le Playwright du projet s'il existe, sinon celui de la machine ; s'il n'y en a aucun, la commande `maquette` demande l'accord avant d'installer (dans le dossier du projet, environ 150 Mo).
 - **Q-12 — Maquette en un seul fichier.** `appforge design page` produit `maquette-autonome.html`, ouvrable par double-clic : utile quand on travaille à distance, où une adresse locale ne s'ouvre pas.
 - **Q-13 — Node 22 minimum** (au lieu de 20) : la base SQLite intégrée à Node, utilisée par la fiche Next.js, le demande.
+- **Q-14 — Un plan tout neuf sans « statut ».** À l'essai réel, le plan écrit n'indiquait pas l'état de chaque morceau ; l'outil considère maintenant qu'un morceau sans état est « à faire », plutôt que d'exiger une écriture parfaite.
+- **Q-15 — Garde-fous sur les fichiers.** Un contrôle automatique refuse toute modification directe de la liste des tranches, du fichier de secrets et des rapports d'évaluation (réservés à l'évaluateur). C'est ce qui empêche celui qui construit de se noter lui-même.
+- **Q-16 — Relance automatique limitée.** En construction dans la conversation, Claude est relancé tout seul tant qu'il reste un morceau faisable, 10 fois au plus, et jamais si rien n'a avancé depuis 2 relances : pas de boucle sans fin qui consomme le quota.
 
 ## Renvoyé sans trancher (à toi de décider)
 

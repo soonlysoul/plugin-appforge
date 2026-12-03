@@ -1,0 +1,17 @@
+{
+  "id": "{{nom-du-dossier}}",
+  "nom": "{{Nom lisible}}",
+  "resume": "{{Une phrase : ce que cette fonctionnalité permet à l'utilisateur.}}",
+  "exigences": ["E-01"],
+  "ecrans": ["{{identifiant-ecran}}"],
+  "donnees": ["{{ce que la fonctionnalité lit ou enregistre, en mots simples}}"],
+  "explications": {
+    "simple": "{{Une image de la vie courante.}}",
+    "detaille": "{{Comment ça marche, en trois phrases, sans jargon.}}"
+  },
+  "ouModifier": [
+    { "quoi": "{{Le texte du bouton « Ajouter »}}", "fichier": "src/features/{{nom}}/{{Fichier}}.tsx" }
+  ],
+  "tests": ["tests/e2e/{{nom}}.spec.ts"],
+  "decisions": []
+}

@@ -76,7 +76,14 @@ export function ecrireEtat(racine, etat) {
   ecrireJson(cheminEtat(racine), etat);
 }
 export function lireTaches(racine) {
-  return lireJson(cheminTaches(racine), { version: 1, verrouille: false, empreinte: null, jalons: [], tranches: [] });
+  const taches = lireJson(cheminTaches(racine), { version: 1, verrouille: false, empreinte: null, jalons: [], tranches: [] });
+  // Un plan fraîchement écrit n'a pas encore de statut : tout est « à faire ».
+  for (const t of taches.tranches || []) {
+    t.statut ??= 'a_faire';
+    t.essais ??= 0;
+  }
+  for (const j of taches.jalons || []) j.statut ??= 'a_faire';
+  return taches;
 }
 
 /** Analyse simple des arguments : --cle valeur, --drapeau, et arguments libres. */
