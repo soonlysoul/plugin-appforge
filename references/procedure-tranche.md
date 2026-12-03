@@ -39,6 +39,8 @@ L'évaluateur ne lit pas le récit du développeur : il juge l'application.
 
 ## 4. Conclure
 
+`valider` et `echec` enregistrent eux-mêmes dans git le rapport et l'état (dossier `projet/`).
+
 - Verdict accepté → `appforge taches valider T-NN`. La commande relance la preuve, exige le rapport accepté (plus récent que le démarrage) et des mutants tous détectés. Si elle refuse, c'est un échec comme un autre.
 - Verdict refusé, preuve en échec ou validation refusée → `appforge taches echec T-NN --type code --raison "…"`. La réponse dit la suite :
   - `reessayer` : nouvel essai avec le palier indiqué.

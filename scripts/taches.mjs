@@ -42,6 +42,12 @@ try {
 
 const sortie = (objet) => console.log(JSON.stringify(objet, null, 2));
 const enregistrer = () => ecrireJson(fichier, taches);
+/** Enregistre dans git l'état du projet (dossier projet/ seulement) : rapport, statut, journal. Sans effet hors git. */
+const enregistrerEtat = (message) => {
+  if (!dansGit()) return;
+  git('add', '--', 'projet');
+  git('commit', '-q', '-m', message, '--', 'projet');
+};
 const exigerIntegrite = () => {
   if (!integre(taches)) echouer("projet/taches.json a été modifié à la main après le verrouillage du plan. Restaure-le avec git (git checkout projet/taches.json) ou refais « appforge taches verrouiller » avec l'accord de l'utilisateur.", 3);
 };
@@ -185,6 +191,7 @@ switch (commande) {
     majJalons();
     enregistrer();
     journal(racine, `${t.id} validée : ${t.titre}`);
+    enregistrerEtat(`${t.id} validée : rapport et état`);
     const s = suivante(taches);
     console.log(`${t.id} validée.` + (s.action === 'jalon' ? ` ${s.message}` : ''));
     break;
@@ -213,6 +220,7 @@ switch (commande) {
     }
     majJalons();
     enregistrer();
+    enregistrerEtat(`${t.id} : essai ${t.essais} ${suite.suite === 'bloquee' ? 'bloquée' : 'échoué'}`);
     sortie({ tranche: t.id, ...suite, prochaine: suivante(taches) });
     break;
   }

@@ -5,7 +5,7 @@
 // et à la moindre anomalie on laisse s'arrêter (jamais de boucle infinie).
 import { executer } from './commun.mjs';
 import { ecrireEtat, journal, lireEtat, lireTaches } from '../lib/projet.mjs';
-import { integre, suivante, MAX_ESSAIS } from '../lib/taches.mjs';
+import { integre, signatureAvancement, suivante, MAX_ESSAIS } from '../lib/taches.mjs';
 
 /** Décision pure, pour les tests. Renvoie { relancer, raison, boucle } (boucle = nouvel état à enregistrer). */
 export function decider(boucle, taches, sessionId) {
@@ -16,7 +16,7 @@ export function decider(boucle, taches, sessionId) {
   if (!integre(taches)) return fin('le plan verrouillé a été modifié à la main');
   const s = suivante(taches);
   if (s.action !== 'tranche') return fin({ jalon: 'étape à essayer atteinte', humain: "une tranche attend l'utilisateur", bloque: 'plus aucune tranche faisable', termine: 'tout est construit', plan: 'plan non verrouillé' }[s.action] || s.action);
-  const signature = taches.tranches.map((t) => `${t.id}:${t.statut}:${t.essais || 0}`).join('|');
+  const signature = signatureAvancement(taches);
   b.sans_progres = signature === b.signature ? (b.sans_progres || 0) + 1 : 0;
   b.signature = signature;
   b.iterations = (b.iterations || 0) + 1;

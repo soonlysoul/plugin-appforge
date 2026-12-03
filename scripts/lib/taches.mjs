@@ -161,3 +161,8 @@ export function compter(taches) {
   }
   return c;
 }
+
+/** Empreinte de l'avancement : change dès qu'une tranche démarre, échoue, se bloque ou est validée. */
+export function signatureAvancement(taches) {
+  return (taches.tranches || []).map((t) => `${t.id}:${t.statut}:${t.essais || 0}:${t.essai_ouvert ? 'o' : 'f'}:${(t.historique || []).length}`).join('|');
+}

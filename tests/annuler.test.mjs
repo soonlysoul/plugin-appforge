@@ -22,6 +22,17 @@ test('annuler : sans étape validée, pas de point de retour', () => {
   assert.match(r.err, /pas de point de retour/);
 });
 
+test('valider et echec enregistrent le rapport et l\'état dans git', () => {
+  const d = projet({ git: true });
+  valider(d, 'T-01');
+  assert.equal(git(d, 'status', '--porcelain'), '');
+  assert.match(git(d, 'log', '-1', '--format=%s'), /T-01 validée/);
+  appforge(d, ['taches', 'demarrer', 'T-02']);
+  writeFileSync(join(d, 'brouillon.txt'), 'code en cours');
+  appforge(d, ['taches', 'echec', 'T-02', '--type', 'code', '--raison', 'raté']);
+  assert.equal(git(d, 'status', '--porcelain'), '?? brouillon.txt', 'le code en cours n\'est pas enregistré, seulement projet/');
+});
+
 test('jalon-valider enregistre puis étiquette : le point de retour contient le jalon validé', () => {
   const d = projet({ git: true });
   for (const id of ['T-01', 'T-02', 'T-03']) valider(d, id);

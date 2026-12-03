@@ -130,6 +130,13 @@ test('pilote : s\'arrête après 3 sessions sans progrès, et au maximum de sess
   appforge(d, ['pilote', 'boucle'], { env: envPilote });
   assert.equal(appels(d).length, 3);
   assert.match(lireEtat(d).pilote.arret, /3 sessions de suite sans progrès/);
+  // un essai raté est un progrès (la tranche a avancé d'un essai), pas une session perdue
+  const d3 = projet();
+  writeFileSync(join(d3, 'faux-claude.json'), JSON.stringify({ echec_au: [1, 2, 3] }));
+  appforge(d3, ['pilote', 'boucle'], { env: envPilote });
+  assert.doesNotMatch(journalPilote(d3), /sans progrès/);
+  assert.equal(lireTaches(d3).tranches[0].statut, 'bloquee');
+  assert.ok(appels(d3)[0].args.join(' ').includes('AU PREMIER PLAN'));
   const d2 = projet();
   appforge(d2, ['pilote', 'boucle', '--sessions', '2'], { env: envPilote });
   assert.equal(appels(d2).length, 2);

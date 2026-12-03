@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { analyserArgs, echouer, ecrireEtat, horodatage, journal, lireEtat, lireTaches, maintenant, racineOuErreur, RACINE_PLUGIN } from './lib/projet.mjs';
-import { compter, integre, suivante, MAX_ESSAIS } from './lib/taches.mjs';
+import { compter, integre, signatureAvancement, suivante, MAX_ESSAIS } from './lib/taches.mjs';
 import { analyser } from './limite.mjs';
 import { envoyer } from './telegram.mjs';
 
@@ -49,9 +49,10 @@ export function consigne(s) {
   return [
     `Pilote automatique appforge : personne n'est devant l'écran. Construis UNE tranche, ${t.id} « ${t.titre} » (essai ${s.palier.essai}/${MAX_ESSAIS}), puis arrête-toi.`,
     s.palier.consigne,
-    'Lis `appforge doc procedure-tranche` et suis-la : `appforge taches demarrer`, puis tu joues toi-même le développeur (partie 2), puis tu lances l\'agent appforge:evaluateur avec seulement l\'identifiant de la tranche (partie 3), puis tu conclus (partie 4) par `appforge taches valider` ou `appforge taches echec`.',
+    'Lis `appforge doc procedure-tranche` et suis-la : `appforge taches demarrer`, puis tu joues toi-même le développeur (partie 2), puis tu lances l\'agent appforge:evaluateur avec seulement l\'identifiant de la tranche (partie 3), AU PREMIER PLAN (`run_in_background: false`) : tu attends son verdict dans ce même tour, puis tu conclus (partie 4) par `appforge taches valider` ou `appforge taches echec`.',
     s.palier.essai > 1 ? `Avant de coder : lis projet/evaluations/${t.id}.md et écris trois lignes de diagnostic de l'échec précédent.` : '',
     'Ne pose aucune question : choisis l\'option raisonnable et note-la dans projet/QUESTIONS.md (« À valider »). Une commande à la fois. Si la cause d\'un échec n\'est pas dans le code (outil absent, réseau refusé, secret manquant, décision de la personne), conclus tout de suite par `appforge taches echec` avec le bon type.',
+    'Ne rends jamais la main en « attendant » un agent ou une commande : cette session s\'arrête dès que tu t\'arrêtes, et le travail en arrière-plan serait perdu. Tant que la tranche n\'est conclue ni par `valider` ni par `echec`, continue.',
     'Ne commence pas la tranche suivante. Termine par une ligne : « T-NN validée » ou « T-NN en échec : raison ».',
   ].filter(Boolean).join('\n');
 }
@@ -60,6 +61,8 @@ function environnement() {
   const env = { ...process.env };
   // Rester sur l'abonnement : une clé API ferait payer à l'usage sans prévenir.
   for (const c of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']) delete env[c];
+  // Une session « -p » se termine dès que Claude rend la main : un agent laissé en arrière-plan serait perdu.
+  env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS = '1';
   return env;
 }
 
@@ -144,7 +147,7 @@ async function boucle() {
       break;
     }
     sessions++;
-    const signature = taches.tranches.map((t) => `${t.id}:${t.statut}:${t.essais || 0}`).join('|');
+    const signature = signatureAvancement(taches);
     noter(`Session ${sessions}/${maxSessions} : ${s.tranche.id} « ${s.tranche.titre} », essai ${s.palier.essai}/${MAX_ESSAIS}.`);
     etat = lireEtat(racine);
     etat.pilote = { ...etat.pilote, sessions, tranche: s.tranche.id, attente_jusqu_a: null };
@@ -173,7 +176,7 @@ async function boucle() {
     }
     const apres = lireTaches(racine);
     const t = apres.tranches.find((x) => x.id === s.tranche.id);
-    const nouvelle = apres.tranches.map((x) => `${x.id}:${x.statut}:${x.essais || 0}`).join('|');
+    const nouvelle = signatureAvancement(apres);
     if (nouvelle === signature) {
       sansProgres++;
       noter(`Session sans progrès (${sansProgres}/${MAX_SANS_PROGRES})${a.erreur ? ' : ' + a.erreur : r.code ? ` : code ${r.code}` : ''}.`);
