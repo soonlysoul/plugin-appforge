@@ -3,3 +3,5 @@ name: creer-premiere-question
 description: Une envie d'application lance l'interview, une question à la fois, sans écrire de code.
 tags: [ecriture]
 runs: 2
+context:
+  scaffold_script: scaffold.sh

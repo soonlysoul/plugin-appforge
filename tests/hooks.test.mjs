@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { appforge, dossierTemp, lancer, PLUGIN, projet } from './outils.mjs';
 
 const hook = (nom, cwd, entree) => lancer(cwd, process.execPath, [join(PLUGIN, 'scripts', 'hooks', nom)], { input: JSON.stringify({ cwd, ...entree }), env: { CLAUDE_PROJECT_DIR: cwd } });
@@ -49,4 +49,14 @@ test('PreCompact : point de sauvegarde et consignes pour le résumé', () => {
   assert.equal(r.code, 0);
   assert.match(r.out, /tranche en cours T-01/);
   assert.match(readFileSync(join(d, 'projet', 'PROGRESSION.md'), 'utf8'), /Point de sauvegarde avant résumé de la conversation : tranche T-01 en cours/);
+});
+
+test('SessionStart : ajoute bin/ au PATH du terminal, même hors projet, sans rien afficher', () => {
+  const d = dossierTemp();
+  const f = join(d, 'env.sh');
+  const r = lancer(d, process.execPath, [join(PLUGIN, 'scripts', 'hooks', 'session-start.mjs')], { input: JSON.stringify({ cwd: d, source: 'startup' }), env: { CLAUDE_ENV_FILE: f } });
+  assert.equal(r.out + r.err, '');
+  const v = lancer(d, 'bash', ['-c', `PATH=${dirname(process.execPath)}:/usr/bin:/bin; . ${f}; . ${f}; echo "$PATH"; appforge racine`]);
+  assert.equal(v.code, 0, v.err);
+  assert.equal(v.out.split('\n')[0].split(join(PLUGIN, 'bin')).length, 2, 'ajouté une seule fois');
 });
