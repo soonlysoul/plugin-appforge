@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { analyserArgs, echouer, ecrireEtat, horodatage, journal, lireEtat, lireTaches, maintenant, racineOuErreur, RACINE_PLUGIN } from './lib/projet.mjs';
 import { compter, integre, signatureAvancement, suivante, MAX_ESSAIS } from './lib/taches.mjs';
 import { analyser } from './limite.mjs';
+import { moyensPour } from './lib/routeur.mjs';
 import { envoyer } from './telegram.mjs';
 
 const [commande, ...reste] = process.argv.slice(2);
@@ -44,12 +45,13 @@ const dormir = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const MAX_SANS_PROGRES = 3;
 
 /** Consigne d'une session : une seule tranche, sans personne devant l'écran. */
-export function consigne(s) {
+export function consigne(s, moyens) {
   const t = s.tranche;
+  const juge = moyens?.evaluateur?.modele;
   return [
     `Pilote automatique appforge : personne n'est devant l'écran. Construis UNE tranche, ${t.id} « ${t.titre} » (essai ${s.palier.essai}/${MAX_ESSAIS}), puis arrête-toi.`,
     s.palier.consigne,
-    'Lis `appforge doc procedure-tranche` et suis-la : `appforge taches demarrer`, puis tu joues toi-même le développeur (partie 2), puis tu lances l\'agent appforge:evaluateur avec seulement l\'identifiant de la tranche (partie 3), AU PREMIER PLAN (`run_in_background: false`) : tu attends son verdict dans ce même tour, puis tu conclus (partie 4) par `appforge taches valider` ou `appforge taches echec`.',
+    'Lis `appforge doc procedure-tranche` et suis-la : `appforge taches demarrer`, puis tu joues toi-même le développeur (partie 2), puis tu lances l\'agent appforge:evaluateur avec seulement l\'identifiant de la tranche (partie 3), AU PREMIER PLAN (`run_in_background: false`) : tu attends son verdict dans ce même tour,' + (juge ? ` en demandant pour lui le modèle « ${juge} »,` : '') + ' puis tu conclus (partie 4) par `appforge taches valider` ou `appforge taches echec`.',
     s.palier.essai > 1 ? `Avant de coder : lis projet/evaluations/${t.id}.md et écris trois lignes de diagnostic de l'échec précédent.` : '',
     'Ne pose aucune question : choisis l\'option raisonnable et note-la dans projet/QUESTIONS.md (« À valider »). Une commande à la fois. Si la cause d\'un échec n\'est pas dans le code (outil absent, réseau refusé, secret manquant, décision de la personne), conclus tout de suite par `appforge taches echec` avec le bon type.',
     'Ne rends jamais la main en « attendant » un agent ou une commande : cette session s\'arrête dès que tu t\'arrêtes, et le travail en arrière-plan serait perdu. Tant que la tranche n\'est conclue ni par `valider` ni par `echec`, continue.',
@@ -69,13 +71,14 @@ function environnement() {
 function lancerSession(s, etat) {
   const fichier = join(dossier, 'sessions', `${new Date().toISOString().replace(/[:.]/g, '-')}-${s.tranche.id}.jsonl`);
   const reglages = join(racine, '.claude', 'settings.json');
-  const args = ['-p', consigne(s), '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits'];
+  const args = ['-p', consigne(s, moyensPour(s.tranche, s.palier.essai, etat)), '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits'];
   if (existsSync(reglages)) args.push('--settings', reglages); // les permissions ne sont pas conservées d'un lancement à l'autre
   if (!process.env.APPFORGE_PLUGIN_INSTALLE) args.push('--plugin-dir', RACINE_PLUGIN);
-  if (s.palier.essai >= 2) args.push('--effort', 'high');
-  // Modèle : celui choisi pour le projet (plan.modele) s'il y en a un ; au dernier essai, le meilleur si l'utilisateur l'a autorisé.
-  const modele = s.palier.renfort && etat.plan?.meilleur_modele_autorise === true ? etat.plan.meilleur_modele || 'opus' : etat.plan?.modele || process.env.APPFORGE_MODELE;
+  // Modèle et effort : la table du routeur (rôle développeur, taille de la tranche, numéro d'essai, profil du projet).
+  const moyens = moyensPour(s.tranche, s.palier.essai, etat);
+  const modele = moyens.developpeur.modele || process.env.APPFORGE_MODELE;
   if (modele) args.push('--model', modele);
+  if (moyens.developpeur.effort) args.push('--effort', moyens.developpeur.effort);
   const sortie = openSync(fichier, 'w');
   const delai = Number(process.env.APPFORGE_DELAI_SESSION_S || 90 * 60);
   return new Promise((ok) => {

@@ -111,7 +111,9 @@ test('pilote : limite simulée → attend puis reprend ; s\'arrête à l\'étape
   assert.equal(a.length, 5); // limite, T-01, T-02 raté, T-02, T-03
   assert.ok(a.every((x) => x.cle === null && x.jeton === null), 'les clés API doivent être retirées');
   assert.ok(a[0].args.includes('stream-json') && a[0].args.includes('--settings'));
-  assert.ok(!a[1].args.includes('--effort') && a[3].args.includes('--effort'), 'effort monté au deuxième essai');
+  const apres = (x, o) => x.args[x.args.indexOf(o) + 1];
+  assert.equal(apres(a[1], '--effort'), 'medium');
+  assert.deepEqual([apres(a[3], '--model'), apres(a[3], '--effort')], ['opus', 'high'], 'moyens montés au deuxième essai');
   const j = journalPilote(d);
   assert.match(j, /Limite d'usage atteinte/);
   assert.match(j, /Fin de l'attente : reprise/);

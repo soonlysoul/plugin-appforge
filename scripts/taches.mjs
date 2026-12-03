@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { analyserArgs, cheminTaches, echouer, ecrireJson, horodatage, journal, lireEtat, ecrireEtat, lireJson, lireTaches, maintenant, racineOuErreur } from './lib/projet.mjs';
+import { moyensPour } from './lib/routeur.mjs';
 import { compter, empreinte, integre, suivante, suiteApresEchec, verifierPlan, MAX_ESSAIS } from './lib/taches.mjs';
 
 const AIDE = `Usage : appforge taches <commande>
@@ -91,7 +92,12 @@ switch (commande) {
   }
   case 'suivante':
     exigerIntegrite();
-    sortie(suivante(taches));
+    {
+      const s = suivante(taches);
+      // Modèle et effort conseillés pour cette tranche (voir « appforge routeur »).
+      if (s.action === 'tranche') s.moyens = moyensPour(s.tranche, s.palier.essai, lireEtat(racine));
+      sortie(s);
+    }
     break;
   case 'montrer':
     sortie(trouver(libres[0]));

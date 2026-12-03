@@ -60,9 +60,11 @@ Présente en langage simple, sans faire lire les fichiers :
 - chaque jalon : son nom, ce qu'on pourra essayer à la fin, le nombre de tranches ;
 - ce qui demandera la personne en cours de route (tranches de type `humain`, dépenses éventuelles avec leur montant) ;
 - ce qui est reporté (exigences « plus tard ») ;
-- deux questions seulement :
+- trois questions seulement :
   1. « Ce découpage te convient ? »
   2. « Si un morceau résiste après deux essais, puis-je utiliser pour le troisième le modèle le plus puissant de ton abonnement ? Il consomme ton quota plus vite. » → `appforge etat ecrire plan.meilleur_modele_autorise true` ou `false`.
+
+  3. « Quel rythme de consommation ? **Équilibré** (conseillé : un modèle plus léger pour les petits morceaux, un modèle fort pour les gros et pour le contrôle), **économe** (plus lent à réussir parfois, consomme moins) ou **qualité maximale** (toujours le modèle de cette conversation). » → `appforge routeur profil equilibre`, `econome` ou `qualite`. Sans avis : équilibré.
 
 Corrections demandées : modifie `taches.json`, refais l'étape 4, représente ce qui a changé.
 

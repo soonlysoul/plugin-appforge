@@ -27,6 +27,7 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 - **Q-20 — `npm run verifier` hors de Claude Code.** Deux contrôles (architecture, design) passent par la commande `appforge`, disponible seulement dans Claude Code. Lancée à la main dans un terminal ordinaire, la vérification complète échouerait sur ces deux points. À documenter dans le README ; `npm run dev` n'est pas concerné.
 - **Q-21 — Tutoiement partout.** À l'essai, une commande vouvoyait et les autres tutoyaient : toutes tutoient maintenant.
 - **Q-22 — Une icône simple** a été dessinée pour le plugin (un téléphone avec une coche), demandée par le contrôle du catalogue de plugins.
+- **Q-24 — Routeur de modèle et d'effort.** Suite à ta question (2026-12-03) : une table de règles fixe choisit le modèle et l'effort de chaque session selon le rôle, la taille du morceau et le numéro d'essai. Trois profils, choisis au moment du plan : économe, équilibré (par défaut), qualité maximale. L'évaluateur reste toujours sur un modèle fort ; après un échec les moyens montent quel que soit le profil. Voir la table : `appforge routeur`.
 
 ## Renvoyé sans trancher (à toi de décider)
 

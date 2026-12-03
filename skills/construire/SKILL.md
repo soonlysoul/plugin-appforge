@@ -38,13 +38,15 @@ Dis à la personne, en deux lignes, ce qui va se passer et qu'elle peut interrom
 **b. Développer.** Lance l'agent indiqué par `palier`, **au premier plan** (`run_in_background: false`) : tu attends son compte rendu, tu ne fais rien d'autre pendant ce temps.
 
 - essai 1 ou 2 → agent `appforge:developpeur` ;
-- essai 3 (`renfort: true`) → agent `appforge:developpeur-renfort` ; si `appforge etat lire plan.meilleur_modele_autorise` répond `true`, demande pour cet agent le modèle le plus capable disponible, sinon ne précise aucun modèle.
+- essai 3 (`renfort: true`) → agent `appforge:developpeur-renfort`.
+
+**Modèle.** La réponse de `appforge taches suivante` contient `moyens` : pour le développeur et pour l'évaluateur, le modèle conseillé d'après la taille de la tranche, le numéro d'essai et le profil choisi au plan. Passe ce modèle à l'agent (`moyens.developpeur.modele`) ; s'il vaut `null`, ne précise aucun modèle.
 
 Consigne à lui donner, rien de plus : l'identifiant de la tranche, le numéro d'essai, la consigne du palier, et « suis `appforge doc procedure-tranche`, partie 2 ». Au deuxième essai, ajoute : « commence par lire `projet/evaluations/T-NN.md` et écris ton diagnostic avant de coder ». Au troisième, ne transmets **aucun** récit des essais précédents, seulement le chemin du rapport d'évaluation.
 
 Son compte rendu dit `terminé` ou `échec` avec un type. S'il dit `échec` → étape d.
 
-**c. Évaluer.** Lance l'agent `appforge:evaluateur`, au premier plan lui aussi, avec seulement : l'identifiant de la tranche et le numéro d'essai. Ne lui transmets pas le compte rendu du développeur. Il rend `accepté` ou `refusé` et écrit `projet/evaluations/T-NN.md`.
+**c. Évaluer.** Lance l'agent `appforge:evaluateur`, au premier plan lui aussi, avec le modèle `moyens.evaluateur.modele`, et pour consigne seulement : l'identifiant de la tranche et le numéro d'essai. Ne lui transmets pas le compte rendu du développeur. Il rend `accepté` ou `refusé` et écrit `projet/evaluations/T-NN.md`.
 
 **d. Conclure.**
 

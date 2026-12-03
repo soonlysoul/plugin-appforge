@@ -72,6 +72,10 @@ Puis, dans un dossier vide : `/appforge:verifier-environnement`, et `/appforge:c
 
 Notifications sur téléphone (optionnel) : `/appforge:pilote telegram` explique comment brancher un bot Telegram. La clé reste dans un fichier de ton ordinateur (`~/.config/appforge/telegram.env`) ; elle n'est jamais demandée dans la conversation.
 
+## Consommation : le bon modèle au bon moment
+
+Chaque session reçoit un modèle et un niveau de réflexion adaptés : léger pour un petit morceau, fort pour un gros morceau, pour le contrôle et après un échec. Trois profils, choisis au moment du plan et modifiables ensuite : `appforge routeur profil econome`, `equilibre` (par défaut) ou `qualite`. `appforge routeur` affiche la table en vigueur.
+
 ## Limites connues
 
 - Deux familles d'applications sont prises en charge de bout en bout : web (Next.js + SQLite) et mobile (Expo). `/appforge:importer` accepte d'autres technologies en mode « accompagné », sans les contrôles d'architecture et de design.
