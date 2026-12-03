@@ -117,7 +117,9 @@ export function suivante(taches) {
   const faisable = (t) => (t.dependances || []).every(validee);
   const candidates = [
     ...duJalon.filter((t) => t.statut === 'en_cours'),
-    ...duJalon.filter((t) => t.statut === 'a_faire' && faisable(t)),
+    // Une retouche demandée par l'utilisateur passe avant la suite du plan : il attend de la voir.
+    ...duJalon.filter((t) => t.statut === 'a_faire' && t.type === 'retouche' && faisable(t)),
+    ...duJalon.filter((t) => t.statut === 'a_faire' && t.type !== 'retouche' && faisable(t)),
   ];
   const automatique = candidates.find((t) => t.type !== 'humain' && !besoinAccord(t));
   if (automatique) return { action: 'tranche', jalon, tranche: automatique, palier: palier(automatique.statut === 'en_cours' && automatique.essai_ouvert ? automatique.essais : (automatique.essais || 0) + 1) };

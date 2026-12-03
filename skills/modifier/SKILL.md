@@ -44,8 +44,8 @@ Dans le doute, c'est une évolution. Dis à la personne ce que tu as conclu, en 
    ```
    - `jalon` : le jalon en cours. Si tous les jalons sont validés, ajoute un nouveau jalon dans le même fichier : `"jalons": [ { "n": <dernier + 1>, "nom": "Retouches", "description": "…" } ]`.
    - Critères : ce qu'on verra, précisément (« le bouton affiche "Mettre dans la liste" »), et « les parcours existants passent toujours ».
-4. `appforge taches ajouter projet/modifs/T-NN.json`, puis `appforge etat etape construction`.
-5. Dis en deux lignes ce qui va être fait, puis propose `/appforge:construire` (ou lance-le si la personne a déjà dit « vas-y »). La retouche passe par le développeur et l'évaluateur comme toute tranche.
+4. `appforge taches ajouter projet/modifs/T-NN.json`, puis `appforge etat etape construction`. Enregistre : `git add -A`, puis `git commit -m "Retouche planifiée : <titre>"`.
+5. Dis en deux lignes ce qui va être fait (une retouche passe en premier, avant la suite du plan), puis propose `/appforge:construire` tel quel, sans numéro de tranche (ou lance-le si la personne a déjà dit « vas-y »). La retouche passe par le développeur et l'évaluateur comme toute tranche.
 
 ## 3b. Parcours complet
 

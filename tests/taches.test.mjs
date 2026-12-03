@@ -259,3 +259,10 @@ test('annuler-travail met le code de côté sans toucher au dossier projet/', ()
   assert.equal(lireTaches(d).tranches[0].statut, 'en_cours');
   assert.match(lancer(d, 'git', ['stash', 'list']).out, /T-01 abandonnée/);
 });
+
+test('une retouche ajoutée passe avant la suite du plan', () => {
+  const d = projet();
+  writeFileSync(join(d, 'r.json'), JSON.stringify({ tranches: [tranche('T-05', { type: 'retouche', jalon: 1 })] }));
+  assert.equal(appforge(d, ['taches', 'ajouter', 'r.json']).code, 0);
+  assert.equal(JSON.parse(appforge(d, ['taches', 'suivante']).out).tranche.id, 'T-05');
+});
