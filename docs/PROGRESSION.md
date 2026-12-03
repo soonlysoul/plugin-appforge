@@ -4,7 +4,7 @@
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
-- Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**, **T6**, **T7**, **T8**.
+- Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**, **T6**, **T7**, **T8**, **T9**.
 - Prochaine étape : x
 
 ## Journal
@@ -44,3 +44,4 @@
 - **T6 terminée** : boucle de construction — skill construire, agents développeur / renfort / évaluateur, relance automatique bornée (hook Stop), garde-fichiers (hook PreToolUse), mutants, contrôle d'architecture, avec-serveur. Essai réel sur « courses » : T-01 construite, évaluée (rapport détaillé, 8 captures) et validée du premier coup ; défaut trouvé et corrigé : la relance comptait à tort les pauses pendant qu'un agent travaillait.
 - **T7 terminée** : pilote et reprise — pilote.mjs (une session par tranche, attente et reprise après limite, arrêt au jalon / blocage / crédits payants / 3 sessions sans progrès), limite.mjs (3 signaux), telegram.mjs, hook StopFailure, skills pilote et reprendre. Testé avec un faux claude et un faux serveur Telegram (12 tests) ; essai avec le vrai claude prévu en T11.
 - **T8 terminée** : comprendre — graphe.mjs (carte produite depuis le code, textes depuis les fiches), page autonome vérifiée au navigateur (0 erreur console, clic → explication, demande de changement, vue liste, recherche), agent rédacteur, skills graphe et expliquer, 6 modèles de documents.
+- **T9 terminée** : modifier et annuler — skill modifier (voie rapide / parcours complet), annuler.mjs (aperçu de ce qui serait défait, retour au point validé avec étiquette de secours), jalon enregistré avant étiquetage.
