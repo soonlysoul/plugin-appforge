@@ -84,6 +84,18 @@ Chaque session reçoit un modèle et un niveau de réflexion adaptés : léger p
 - La détection des limites d'usage repose sur des messages de Claude Code qui peuvent changer ; en cas de doute, le pilote attend 30 minutes et réessaie.
 - La publication dans les magasins d'applications demande des comptes payants au nom de la personne : le plugin guide, il ne le fait pas à sa place.
 
+## Ce qui reste à confirmer en vrai
+
+Ces parties sont couvertes par des tests automatiques ou par simulation, mais pas encore par un essai réel :
+
+- **La construction d'une application mobile (Expo).** L'interview, la maquette et le plan ont été essayés en vrai ; la construction elle-même, pas encore.
+- **Une étape complète construite d'une traite par le pilote.** Quatre tranches d'une application web ont été construites et validées en vrai, pas une étape entière.
+- **L'attente et la reprise après une vraie limite d'usage.** Elles ont été simulées.
+- **Les notifications Telegram avec un vrai bot.** Elles ont été testées avec un faux serveur.
+- **`/appforge:annuler` et `/appforge:publier`.** Tests automatiques seulement.
+
+Si l'un de ces points se passe mal chez toi, c'est une information précieuse : ouvre un ticket sur le dépôt.
+
 ## Pour les curieux et les contributeurs
 
 - `docs/ARCHITECTURE.md` et `docs/DECISIONS.md` : comment le plugin est construit et pourquoi.

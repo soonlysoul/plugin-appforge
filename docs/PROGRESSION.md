@@ -51,4 +51,11 @@
 - **T11 / T12 — essais réels, bilan honnête.**
   - Web (« courses », Next.js) : entretien, maquette, plan (16 tranches), construction de T-01 dans la conversation, puis pilote automatique avec le vrai claude : T-02 (refusée une fois par l'évaluateur, à juste titre, puis validée), retouche T-17 et T-03 validées du premier coup. Coût par tranche : environ 28 $ avec le modèle le plus puissant, environ 2 à 2,5 $ avec le modèle fort ordinaire. Aussi essayés : importer, graphe, modifier. Les 6 évaluations automatiques réussissent.
   - Mobile (« verres d'eau », Expo) : entretien (1 $), maquette (2 $), plan de 10 tranches verrouillé. Défaut trouvé et corrigé : avec le bac à sable actif, une ancienne règle empêchait le plugin de verrouiller son propre plan.
-  - **Non testé en vrai** : la construction du socle Expo (sur cette machine, le bac à sable ne joint pas le site des paquets, et sa désactivation m'a été refusée — le pilote a correctement classé cela en blocage d'environnement) ; un jalon complet de bout en bout (coût) ; `annuler` et `publier` (seulement par tests automatiques).
+  - **Non testé en vrai** (repris dans le README, section « Ce qui reste à confirmer en vrai ») : la construction du socle Expo (sur cette machine, le bac à sable ne joint pas le site des paquets, et sa désactivation m'a été refusée — le pilote a correctement classé cela en blocage d'environnement) ; un jalon complet de bout en bout (coût) ; `annuler` et `publier` (seulement par tests automatiques).
+
+### 2026-12-03 — session 4
+- Le projet a changé de machine : il est maintenant sur l'ordinateur de l'utilisateur (NixOS). Node 22, git, gh, `bwrap`, `socat` et `claude` y sont présents. Les deux fichiers `appforge-sauvegarde.*` sont des copies de transfert, ignorées par git.
+- Contrôles refaits ici avant publication : 104 tests verts (`npm test`) ; `claude plugin validate . --strict` passe ; aucun secret, aucune adresse personnelle ni chemin personnel dans les fichiers suivis.
+- README : ajout de la section « Ce qui reste à confirmer en vrai » (promise par le plan, elle manquait).
+- GitHub : `gh` est connecté et le nom `appforge` est libre sur le compte. **Rien n'est créé ni envoyé tant que l'accord n'est pas donné.**
+- À faire une fois le dépôt créé : remplacer `<adresse-du-depot>` dans le README par l'adresse réelle.
