@@ -4,8 +4,8 @@
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
-- Tranches terminées : **T0**, **T1**.
-- Prochaine étape : tranche **T2** de `docs/PLAN.md` (environnement).
+- Tranches terminées : **T0**, **T1**, **T2**.
+- Prochaine étape : tranche **T3** de `docs/PLAN.md` (interview : skill `creer`).
 
 ## Journal
 ### 2026-12-02 — session 1
@@ -37,3 +37,4 @@
 ### 2026-12-03 — session 3
 - **T0 terminée** : `plugin.json`, `marketplace.json`, lanceur `bin/appforge`, skill `aide`. `claude plugin validate . --strict` passe ; `/appforge:aide` répond en `claude -p --plugin-dir` (0,21 $). Choix notés Q-01 à Q-03 dans `docs/QUESTIONS.md`.
 - **T1 terminée** : `scripts/lib`, `etat.mjs`, `taches.mjs` (statuts, preuve, escalade, jalons), modèles `templates/projet/`, hooks SessionStart et PreCompact, skill `statut`. 29 tests verts (`npm test`). Essais réels : une session neuve reçoit le résumé d'état ; `/appforge:statut` répond sans demande de permission (grâce à `allowed-tools`).
+- **T2 terminée** : `verifier-env.sh` (contrôle en lecture seule, conseils par système), `serveur.sh` (port libre, test de santé, arrêt du groupe de processus, portable macOS), `maquette-serveur.mjs`, skill `verifier-environnement`. 34 tests verts. Constat ici : `bwrap` et `socat` absents, Chromium présent dans `/opt/pw-browsers`.
