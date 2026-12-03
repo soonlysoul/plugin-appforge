@@ -5,7 +5,8 @@
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
 - Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**, **T6**, **T7**, **T8**, **T9**, **T10**, **T13**.
-- Prochaine étape : **T14 en cours** — accord donné le 2026-12-03 : dépôt public `soonlysoul/plugin-appforge`, envoi du code, et ajout à la marketplace `soon` (dépôt `soonlysoul/claude-plugins`) par une demande de fusion que l'utilisateur valide lui-même.
+- **T14 presque terminée** (2026-12-03) : le dépôt public `soonlysoul/plugin-appforge` existe, le code et l'étiquette `plugin-appforge--v0.1.0` y sont. L'ajout à la marketplace `soon` attend dans la demande de fusion n° 9 du dépôt `soonlysoul/claude-plugins`.
+- Prochaine étape : **l'utilisateur fusionne lui-même la demande n° 9** (Claude ne fusionne pas). Ensuite : `claude plugin marketplace update soon` puis `claude plugin install plugin-appforge@soon --scope user` pour vérifier l'installation réelle. Reste aussi à essayer en vrai ce que liste le README (« Ce qui reste à confirmer en vrai »), et à relancer les 6 évaluations.
 - **Nom du plugin : `plugin-appforge`** (voir Q-25). Les commandes s'écrivent `/plugin-appforge:…` ; les entrées anciennes du journal gardent `/appforge:…`.
 
 ## Journal
@@ -61,3 +62,7 @@
 - GitHub : `gh` est connecté et le nom `appforge` est libre sur le compte. **Rien n'est créé ni envoyé tant que l'accord n'est pas donné.**
 - Réponse de l'utilisateur : public, sur la marketplace de Soon, nom `plugin-appforge`, envoi du code accepté.
 - Renommage fait : `plugin.json` et `marketplace.json` (nom, adresse du dépôt), préfixe des commandes et des agents dans 44 fichiers, README (installation par la marketplace `soon`). Vérifié : 104 tests verts, validation stricte, et `/plugin-appforge:aide` répond en vrai (`claude -p --plugin-dir`, 0,25 $). Les 6 évaluations n'ont pas été relancées après le renommage.
+- Publication faite avec l'accord de l'utilisateur : dépôt `soonlysoul/plugin-appforge` créé en public, branche `main` envoyée, étiquette `plugin-appforge--v0.1.0` créée et envoyée par `claude plugin tag --push` (même usage que les autres plugins de la marketplace). Avant l'envoi : recherche de secrets dans tout l'historique, rien trouvé.
+- Marketplace : branche `add-plugin-appforge` et demande de fusion n° 9 sur `soonlysoul/claude-plugins` (entrée dans `marketplace.json`, tableau, ligne d'installation et prérequis dans le README). Le catalogue modifié passe `claude plugin validate .`. **Non fusionnée** : c'est à l'utilisateur de le faire.
+- Usage à retenir pour les prochaines versions : changer `version` dans `plugin.json`, compléter le CHANGELOG, puis `claude plugin tag --push`. Le catalogue ne répète pas la version ; il n'est à modifier que si la description change.
+- Ce commit du journal n'est pas encore envoyé : demander avant de pousser.
