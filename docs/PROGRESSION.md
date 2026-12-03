@@ -4,7 +4,8 @@
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
-- Prochaine étape : tranche **T0** de `docs/PLAN.md` (socle : plugin.json, marketplace.json, arborescence, skill `aide`). Aucun fichier du plugin n'est encore écrit.
+- Tranches terminées : **T0**.
+- Prochaine étape : tranche **T1** de `docs/PLAN.md` (état et modèles).
 
 ## Journal
 ### 2026-12-02 — session 1
@@ -32,3 +33,6 @@
   - Un dossier `bin/` de plugin est ajouté au PATH du terminal de Claude : y mettre un lanceur `appforge` (les chemins `${CLAUDE_PLUGIN_ROOT}` changent à chaque mise à jour et ne sont pas des variables d'environnement dans le terminal de Claude).
   - Formats exacts (plugin.json, hooks.json en forme « exec » avec `args`, marketplace `source: "./"`, evals) : `docs/notes/01-claude-code-plugins.md` sections 1.3, 2.1, 7.
 - Règles de la mission à respecter : français simple avec l'utilisateur ; un commit par tranche ; décisions non critiques notées dans `docs/QUESTIONS.md` ; demander avant de créer le dépôt GitHub, avant chaque push et avant toute installation hors du projet.
+
+### 2026-12-03 — session 3
+- **T0 terminée** : `plugin.json`, `marketplace.json`, lanceur `bin/appforge`, skill `aide`. `claude plugin validate . --strict` passe ; `/appforge:aide` répond en `claude -p --plugin-dir` (0,21 $). Choix notés Q-01 à Q-03 dans `docs/QUESTIONS.md`.

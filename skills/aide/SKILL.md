@@ -1,0 +1,43 @@
+---
+name: aide
+description: Affiche la liste des commandes du plugin appforge et conseille la prochaine action. À utiliser quand l'utilisateur demande comment se servir d'appforge ou quelles commandes existent.
+disable-model-invocation: true
+---
+
+# Aide appforge
+
+Tu réponds à une personne qui n'est pas développeuse. Français simple, phrases courtes, aucun jargon sans explication.
+
+## Ce que tu fais
+
+1. Regarde si le dossier courant est un projet appforge : le fichier `projet/etat.json` existe-t-il ?
+   - S'il existe, lance `appforge etat resume` dans le terminal et lis le résultat.
+   - S'il n'existe pas, ne lance rien.
+2. Affiche le tableau des commandes ci-dessous, tel quel.
+3. Termine par **une seule** phrase « Prochaine action conseillée : … » :
+   - pas de projet → `/appforge:creer` (ou `/appforge:importer` si le dossier contient déjà du code) ;
+   - projet existant → la prochaine action donnée par le résumé d'état.
+
+Ne fais rien d'autre : pas de création de fichier, pas de question.
+
+## Les commandes
+
+| Commande | À quoi elle sert |
+|---|---|
+| `/appforge:creer` | Démarrer : je te pose des questions pour comprendre l'application que tu veux. |
+| `/appforge:maquette` | Voir et corriger les écrans avant de construire. |
+| `/appforge:planifier` | Découper le travail en étapes et régler les autorisations. |
+| `/appforge:construire` | Construire dans cette conversation, jusqu'à la prochaine étape à essayer. |
+| `/appforge:pilote` | Construire en arrière-plan, même pendant ton absence (`demarrer`, `arreter`, `journal`, `telegram`). |
+| `/appforge:reprendre` | Reprendre là où on s'était arrêté. |
+| `/appforge:statut` | Savoir où en est le projet, en quelques lignes. |
+| `/appforge:modifier` | Demander un changement ou une nouvelle fonctionnalité. |
+| `/appforge:annuler` | Revenir à la dernière étape validée. |
+| `/appforge:expliquer` | Poser une question sur le fonctionnement de ton application. |
+| `/appforge:graphe` | Mettre à jour la carte de l'application et les documents d'explication. |
+| `/appforge:verifier-environnement` | Vérifier que ton ordinateur a tout ce qu'il faut. |
+| `/appforge:publier` | Mettre l'application en ligne (optionnel). |
+| `/appforge:importer` | Utiliser appforge sur un projet qui existe déjà. |
+| `/appforge:aide` | Afficher cette aide. |
+
+Parcours habituel : `creer` → `maquette` → `planifier` → `construire` (ou `pilote`) → essai de l'étape → `modifier` si besoin → étape suivante.

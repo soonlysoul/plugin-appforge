@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Lanceur unique des scripts du plugin. Le dossier bin/ du plugin est ajouté au PATH
+// du terminal de Claude : on peut donc écrire « appforge etat resume » sans connaître
+// le chemin d'installation du plugin (qui change à chaque mise à jour).
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
+const scripts = join(racine, 'scripts');
+const [nom, ...reste] = process.argv.slice(2);
+
+function liste() {
+  return readdirSync(scripts)
+    .filter((f) => /\.(mjs|sh)$/.test(f))
+    .map((f) => f.replace(/\.(mjs|sh)$/, ''))
+    .sort();
+}
+
+if (!nom || nom === 'aide' || nom === '--help' || nom === '-h') {
+  console.log('Usage : appforge <script> [arguments]\nScripts disponibles : ' + liste().join(', '));
+  console.log('Dossier du plugin : ' + racine);
+  process.exit(0);
+}
+if (nom === 'racine') {
+  console.log(racine);
+  process.exit(0);
+}
+if (!/^[a-z0-9-]+$/.test(nom)) {
+  console.error('Nom de script invalide : ' + nom);
+  process.exit(2);
+}
+const mjs = join(scripts, nom + '.mjs');
+const sh = join(scripts, nom + '.sh');
+let r;
+if (existsSync(mjs)) r = spawnSync(process.execPath, [mjs, ...reste], { stdio: 'inherit' });
+else if (existsSync(sh)) r = spawnSync('bash', [sh, ...reste], { stdio: 'inherit' });
+else {
+  console.error('Script inconnu : ' + nom + '\nScripts disponibles : ' + liste().join(', '));
+  process.exit(2);
+}
+process.exit(r.status ?? 1);
