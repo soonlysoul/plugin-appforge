@@ -3,8 +3,8 @@
 > Ce fichier permet à n'importe quelle nouvelle session de reprendre le travail sans rien perdre.
 
 ## État actuel
-- **Phase en cours : 2 — Architecture écrite, EN ATTENTE DE L'ACCORD de l'utilisateur (dernier grand point de contrôle)**
-- Prochaine étape : après accord, Phase 3 = docs/PLAN.md tranche T0.
+- **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
+- Prochaine étape : tranche **T0** de `docs/PLAN.md` (socle : plugin.json, marketplace.json, arborescence, skill `aide`). Aucun fichier du plugin n'est encore écrit.
 
 ## Journal
 ### 2026-12-02 — session 1
@@ -23,3 +23,12 @@
 - Récapitulatif validé avec une correction : licence MIT (et non Apache 2.0). Analyse « sous-agent par tranche » demandée → D-12 dans docs/DECISIONS.md.
 - Phase 2 écrite : docs/ARCHITECTURE.md, docs/PLAN.md, docs/DECISIONS.md. Écart signalé : D-09 (pas de serveur MCP démarré d'office par le plugin).
 - 2026-12-03 : analyses demandées (escalade effort/modèle, fichiers .md supplémentaires) → D-31 à D-39 ; ARCHITECTURE et PLAN mis à jour. Toujours en attente de l'accord.
+
+### 2026-12-03 — session 2
+- Accord donné sur l'architecture (D-01 à D-39). Phase 3 démarrée, T0 pas encore commencée.
+- Faits utiles relevés juste avant T0 :
+  - `claude -p` fonctionne dans ce conteneur (environ 0,20 $ par appel minimal) : les essais réels sont possibles mais à doser.
+  - `bwrap` et `socat` sont absents ici : le bac à sable ne peut pas être testé en vrai (ne rien installer hors projet sans accord).
+  - Un dossier `bin/` de plugin est ajouté au PATH du terminal de Claude : y mettre un lanceur `appforge` (les chemins `${CLAUDE_PLUGIN_ROOT}` changent à chaque mise à jour et ne sont pas des variables d'environnement dans le terminal de Claude).
+  - Formats exacts (plugin.json, hooks.json en forme « exec » avec `args`, marketplace `source: "./"`, evals) : `docs/notes/01-claude-code-plugins.md` sections 1.3, 2.1, 7.
+- Règles de la mission à respecter : français simple avec l'utilisateur ; un commit par tranche ; décisions non critiques notées dans `docs/QUESTIONS.md` ; demander avant de créer le dépôt GitHub, avant chaque push et avant toute installation hors du projet.
