@@ -37,7 +37,6 @@
       "Read(~/.aws/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.config/appforge/**)",
-      "Edit(/projet/taches.json)",
       "Bash(sudo *)",
       "Bash(curl *)",
       "Bash(wget *)"

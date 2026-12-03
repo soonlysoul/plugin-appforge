@@ -16,6 +16,7 @@ export function bacASableDisponible(plateforme = process.platform) {
   return manque.length ? { disponible: false, raison: `outil(s) absent(s) : ${manque.map((m) => (m === 'bwrap' ? 'bubblewrap' : m)).join(', ')}` } : { disponible: true, raison: 'bubblewrap et socat présents' };
 }
 
+const REGLE_GENANTE = 'Edit(/projet/taches.json)';
 const union = (a = [], b = []) => [...new Set([...a, ...b])];
 
 /** Fusionne le modèle dans les réglages existants. `bac` : true = bac à sable activé. */
@@ -23,6 +24,10 @@ export function fusionner(existant, modele, { bac, domaines = [] }) {
   const r = structuredClone(existant || {});
   r.permissions ||= {};
   for (const cle of ['allow', 'ask', 'deny']) r.permissions[cle] = union(r.permissions[cle], modele.permissions[cle]);
+  // Cette règle (posée par d'anciennes versions) empêchait, bac à sable actif, la commande « appforge taches » d'écrire
+  // le plan : le bac à sable applique aussi les interdictions « Edit » aux commandes. La protection est assurée par le
+  // garde-fou du plugin (hook garde-fichiers).
+  r.permissions.deny = r.permissions.deny.filter((x) => x !== REGLE_GENANTE);
   r.permissions.defaultMode ||= modele.permissions.defaultMode;
   r.permissions.blockWritesOutsideWorkingDirectories = true;
   if (bac) {
@@ -43,7 +48,7 @@ export function verifierReglages(r) {
   for (const regle of [...(p.allow || []), ...(p.ask || []), ...(p.deny || [])]) if (!/^[A-Za-z_]+(\(.+\))?$/.test(regle)) pb.push(`Règle mal formée : ${regle}`);
   if (!(p.allow || []).includes('Bash(appforge *)')) pb.push('La commande « appforge » n\'est pas autorisée (Bash(appforge *)).');
   if (!(p.deny || []).includes('Read(./.env)')) pb.push('La lecture de .env n\'est pas interdite (Read(./.env)).');
-  if (!(p.deny || []).includes('Edit(/projet/taches.json)')) pb.push('L\'écriture directe de projet/taches.json n\'est pas interdite.');
+  if ((p.deny || []).includes(REGLE_GENANTE)) pb.push('La règle « Edit(/projet/taches.json) » empêche le plugin de tenir son plan quand le bac à sable est actif : relance « appforge reglages appliquer ».');
   if (['bypassPermissions', 'auto'].includes(p.defaultMode)) pb.push(`defaultMode « ${p.defaultMode} » est ignoré dans un fichier de projet.`);
   if (r.sandbox?.enabled && r.sandbox.allowUnsandboxedCommands !== false) pb.push('Bac à sable activé mais contournable (allowUnsandboxedCommands devrait être false).');
   return pb;

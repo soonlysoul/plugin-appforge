@@ -96,7 +96,7 @@ test('reglages verifier signale les réglages dangereux ou incomplets', () => {
   assert.match(pb, /Règle mal formée/);
   assert.match(pb, /appforge/);
   assert.match(pb, /\.env/);
-  assert.match(pb, /taches\.json/);
+  assert.doesNotMatch(pb, /taches\.json/); // plus exigée : elle bloquait le plan sous bac à sable
   assert.match(pb, /bypassPermissions/);
   assert.match(pb, /contournable/);
 });

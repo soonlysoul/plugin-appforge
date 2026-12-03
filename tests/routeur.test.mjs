@@ -37,3 +37,14 @@ test('routeur : profil du projet, modèle imposé, et « suivante » donne les m
   assert.deepEqual([m.developpeur.modele, m.evaluateur.modele], ['haiku', 'haiku']);
   assert.equal(moyensPour({ complexite: 5 }, 2, { plan: { modele: 'haiku' } }).developpeur.modele, 'opus');
 });
+
+test('réglages : l\'ancienne interdiction sur taches.json est retirée (elle bloquait le plan sous bac à sable)', async () => {
+  const { fusionner, verifierReglages } = await import('../scripts/reglages.mjs');
+  const { readFileSync } = await import('node:fs');
+  const modele = JSON.parse(readFileSync(new URL('../templates/settings.json', import.meta.url), 'utf8'));
+  const ancien = { permissions: { deny: ['Edit(/projet/taches.json)', 'Bash(sudo *)'] } };
+  assert.equal(verifierReglages({ permissions: { allow: ['Bash(appforge *)'], deny: ['Read(./.env)', 'Edit(/projet/taches.json)'] } }).length, 1);
+  const r = fusionner(ancien, modele, { bac: true });
+  assert.ok(!r.permissions.deny.includes('Edit(/projet/taches.json)') && r.permissions.deny.includes('Bash(sudo *)'));
+  assert.deepEqual(verifierReglages(r), []);
+});
