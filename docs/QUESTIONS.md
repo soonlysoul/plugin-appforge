@@ -29,4 +29,4 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 
 ## Renvoyé sans trancher (à toi de décider)
 
-- **Q-23 — Installer le « bac à sable » sur cette machine de travail ?** Cinq des six évaluations automatiques du plugin ont besoin de deux outils système (`bubblewrap`, `socat`) absents ici. Les installer se fait hors du dossier du projet : je ne le fais pas sans ton accord. Sans eux : la sixième évaluation tourne et réussit (note 1,00), les cinq autres sont écrites et chargées mais non exécutées ; les mêmes comportements ont été vérifiés par les essais réels.
+- **Q-23 — Bac à sable sur la machine de travail : réglé.** Tu as autorisé l'installation (« tu es autorisé à installer ce que tu veux », 2026-12-03). `bubblewrap` et `socat` sont installés ; les six évaluations tournent et réussissent.
