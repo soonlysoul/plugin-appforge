@@ -35,6 +35,8 @@ function destination(racine, nom) {
   // Fichiers propres à une stack : templates/stacks/<stack>/<fichier> → <fichier> à la racine du projet.
   const stack = /^stacks\/[a-z0-9-]+\/(.+)$/.exec(nom);
   if (stack && existsSync(join(MODELES, nom))) return [join(MODELES, nom), join(racine, stack[1])];
+  const comprendre = /^comprendre\/([a-z-]+\.md)$/.exec(nom);
+  if (comprendre && existsSync(join(MODELES, nom))) return [join(MODELES, nom), join(racine, 'docs', 'comprendre', comprendre[1])];
   if (existsSync(join(MODELES, nom))) {
     const cible = { 'settings.json': '.claude/settings.json', 'gitignore': '.gitignore', 'env.example': '.env.example', 'dependency-cruiser.cjs': '.dependency-cruiser.cjs' }[nom] || nom;
     return [join(MODELES, nom), join(racine, cible)];

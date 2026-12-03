@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte de l'application — {{NOM}}</title>
+<style>
+:root{--fond:#f7f6f3;--carte:#fff;--texte:#1f2328;--discret:#5c6470;--trait:#d5d8dd;--accent:#1d5fd1;--ecran:#e7f0ff;--fonctionnalite:#e9f7ec;--donnee:#fff4d6;--service:#f6e8ff;--commun:#eef0f2;--alerte:#b42318}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte)}
+header{padding:16px 20px;background:var(--carte);border-bottom:1px solid var(--trait);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:20px;margin:0;flex:1 1 260px}
+h2{font-size:18px;margin:0 0 4px}
+h3{font-size:14px;margin:16px 0 4px;color:var(--discret);text-transform:uppercase;letter-spacing:.04em}
+button,input,select,textarea{font:inherit}
+.onglets button,.niveau button{border:1px solid var(--trait);background:var(--carte);padding:6px 12px;border-radius:8px;cursor:pointer}
+.onglets button[aria-pressed=true],.niveau button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#recherche{padding:6px 10px;border:1px solid var(--trait);border-radius:8px;min-width:200px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px 20px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+#zone{background:var(--carte);border:1px solid var(--trait);border-radius:12px;overflow:auto;padding:8px}
+svg{display:block;min-width:100%}
+.boite rect{stroke:#9aa3ad;stroke-width:1.2;rx:10}
+.boite{cursor:pointer}
+.boite:focus{outline:none}
+.boite:focus rect,.boite.choisie rect{stroke:var(--accent);stroke-width:3}
+.boite.estompee{opacity:.25}
+.boite text{font-size:13px;pointer-events:none}
+.boite .sous{font-size:11px;fill:var(--discret)}
+.lien{fill:none;stroke:#9aa3ad;stroke-width:1.4}
+.lien.deduit{stroke-dasharray:5 4}
+.lien.estompe{opacity:.12}
+.lien.actif{stroke:var(--accent);stroke-width:2.4}
+.lien.invalide{stroke:var(--alerte);stroke-width:2.2}
+.colonne{font-size:13px;font-weight:600;fill:var(--discret)}
+aside{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:16px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.etiquette{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--trait);margin-right:6px}
+.a-relire{color:var(--alerte);font-size:13px}
+ul{padding-left:20px;margin:4px 0}
+code{font-size:13px;background:var(--commun);padding:1px 5px;border-radius:4px;word-break:break-all}
+textarea{width:100%;min-height:70px;padding:8px;border:1px solid var(--trait);border-radius:8px}
+.demande{white-space:pre-wrap;background:var(--commun);padding:10px;border-radius:8px;font-size:14px}
+.bouton{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;margin-top:8px}
+#liste details{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+#liste summary{cursor:pointer;font-weight:600}
+.legende{font-size:13px;color:var(--discret);padding:8px 4px 0}
+.legende span{margin-right:14px;white-space:nowrap}
+.pastille{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #9aa3ad;vertical-align:-1px;margin-right:4px}
+@media (prefers-reduced-motion:no-preference){.boite,.lien{transition:opacity .15s}}
+@media print{header .onglets,#recherche,aside .composer{display:none}main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Carte de l'application <span id="nom-app"></span></h1>
+  <input id="recherche" type="search" placeholder="Chercher (ex. : liste, paiement)" aria-label="Chercher dans la carte">
+  <div class="onglets" role="group" aria-label="Affichage">
+    <button id="vue-carte" aria-pressed="true">Carte</button>
+    <button id="vue-liste" aria-pressed="false">Liste</button>
+  </div>
+</header>
+<main>
+  <section>
+    <div id="zone" aria-label="Carte de l'application"></div>
+    <div id="liste" hidden></div>
+    <p class="legende" id="legende"></p>
+  </section>
+  <aside id="fiche" aria-live="polite"></aside>
+</main>
+<script>
+const G = /*__DONNEES__*/null;
+const COULEURS = { ecran: 'var(--ecran)', fonctionnalite: 'var(--fonctionnalite)', donnee: 'var(--donnee)', service: 'var(--service)', commun: 'var(--commun)' };
+const COLONNES = [['ecran', 'Ce que l\'on voit'], ['fonctionnalite', 'Ce que l\'on peut faire'], ['donnee', 'Ce qui est enregistré'], ['service', 'Services extérieurs'], ['commun', 'Parties communes']];
+const VERBES = { 'ecran>fonctionnalite': 'affiche', 'fonctionnalite>donnee': 'lit ou enregistre', 'fonctionnalite>service': 'fait appel à', 'ecran>ecran': 'mène à', 'fonctionnalite>fonctionnalite': 's\'appuie sur', 'ecran>donnee': 'lit directement' };
+const parId = new Map(G.noeuds.map((n) => [n.id, n]));
+let choisi = null, niveau = 'simple', filtre = '';
+const el = (nom, attrs = {}, ...enfants) => {
+  const svg = ['svg', 'g', 'rect', 'text', 'path', 'title', 'tspan', 'defs', 'marker'].includes(nom);
+  const e = svg ? document.createElementNS('http://www.w3.org/2000/svg', nom) : document.createElement(nom);
+  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v);
+  for (const c of enfants.flat()) if (c !== null && c !== undefined && c !== false) e.append(c);
+  return e;
+};
+const verbe = (l) => l.type === 'navigue' ? 'mène à' : (VERBES[parId.get(l.de).type + '>' + parId.get(l.vers).type] || 'utilise');
+const voisins = (id) => new Set(G.liens.filter((l) => l.de === id || l.vers === id).flatMap((l) => [l.de, l.vers]));
+const correspond = (n) => !filtre || [n.nom, n.resume, n.route, ...(n.fichiers || []), ...(n.ouModifier || []).map((o) => o.quoi)].join(' ').toLowerCase().includes(filtre);
+const couper = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+
+function dessiner() {
+  const L = 190, H = 54, ESP_Y = 16, ESP_X = 90, HAUT = 34;
+  const colonnes = COLONNES.map(([type, titre]) => ({ type, titre, noeuds: G.noeuds.filter((n) => n.type === type) })).filter((c) => c.noeuds.length);
+  // Ordre vertical : au plus près des boîtes liées de la colonne précédente (disposition stable, toujours la même).
+  const pos = new Map();
+  colonnes.forEach((c, i) => {
+    if (i > 0) {
+      const rang = (n) => { const v = G.liens.filter((l) => l.vers === n.id && pos.has(l.de) || l.de === n.id && pos.has(l.vers)).map((l) => pos.get(l.vers === n.id ? l.de : l.vers).y); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 1e9; };
+      c.noeuds = c.noeuds.map((n) => [rang(n), n]).sort((a, b) => a[0] - b[0] || a[1].id.localeCompare(b[1].id)).map((x) => x[1]);
+    }
+    c.noeuds.forEach((n, j) => pos.set(n.id, { x: 12 + i * (L + ESP_X), y: HAUT + j * (H + ESP_Y) }));
+  });
+  const largeur = 24 + colonnes.length * L + (colonnes.length - 1) * ESP_X;
+  const hauteur = HAUT + Math.max(...colonnes.map((c) => c.noeuds.length), 1) * (H + ESP_Y) + 8;
+  const svg = el('svg', { viewBox: `0 0 ${largeur} ${hauteur}`, width: largeur, height: hauteur, role: 'group', 'aria-label': 'Carte : les boîtes sont rangées par colonnes, les flèches montrent qui utilise quoi' });
+  svg.append(el('defs', {}, el('marker', { id: 'fleche', viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 9, markerHeight: 9, orient: 'auto-start-reverse' }, el('path', { d: 'M0 0L10 5L0 10z', fill: '#9aa3ad' }))));
+  colonnes.forEach((c, i) => svg.append(el('text', { class: 'colonne', x: 12 + i * (L + ESP_X), y: 18 }, c.titre)));
+  const actifs = choisi ? voisins(choisi) : null;
+  for (const l of G.liens) {
+    const a = pos.get(l.de), b = pos.get(l.vers);
+    if (!a || !b) continue;
+    let d;
+    if (a.x === b.x) { const x = a.x + L, y1 = a.y + H / 2, y2 = b.y + H / 2; d = `M${x} ${y1}C${x + 46} ${y1},${x + 46} ${y2},${x} ${y2}`; }
+    else { const g = a.x < b.x, x1 = g ? a.x + L : a.x, x2 = g ? b.x : b.x + L, y1 = a.y + H / 2, y2 = b.y + H / 2, m = (x1 + x2) / 2; d = `M${x1} ${y1}C${m} ${y1},${m} ${y2},${x2} ${y2}`; }
+    const actif = choisi && (l.de === choisi || l.vers === choisi);
+    svg.append(el('path', { class: ['lien', l.provenance === 'deduit' && 'deduit', !l.valide && 'invalide', choisi && !actif && 'estompe', actif && 'actif'].filter(Boolean).join(' '), d, 'marker-end': 'url(#fleche)' }, el('title', {}, `${parId.get(l.de).nom} ${verbe(l)} ${parId.get(l.vers).nom}`)));
+  }
+  for (const n of G.noeuds) {
+    const p = pos.get(n.id);
+    const estompee = (choisi && !actifs.has(n.id) && n.id !== choisi) || !correspond(n);
+    const g = el('g', { class: ['boite', n.id === choisi && 'choisie', estompee && 'estompee'].filter(Boolean).join(' '), transform: `translate(${p.x} ${p.y})`, tabindex: 0, role: 'button', 'aria-label': `${G.types[n.type]} : ${n.nom}${n.resume ? '. ' + n.resume : ''}`, 'data-id': n.id },
+      el('rect', { width: L, height: H, fill: COULEURS[n.type] }),
+      el('text', { x: 12, y: 23, 'font-weight': 600 }, couper(n.nom, 24)),
+      el('text', { class: 'sous', x: 12, y: 41 }, couper(n.type === 'ecran' ? `adresse ${n.route}` : n.resume || G.types[n.type], 32)));
+    g.addEventListener('click', () => choisir(n.id));
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(n.id); } });
+    svg.append(g);
+  }
+  document.getElementById('zone').replaceChildren(svg);
+}
+
+function relations(n) {
+  const sortants = G.liens.filter((l) => l.de === n.id), entrants = G.liens.filter((l) => l.vers === n.id);
+  const ligne = (l, autre, texte) => el('li', {}, texte + ' ', el('a', { href: '#', 'data-vers': autre.id }, autre.nom), l.provenance === 'deduit' ? ' (lien deviné à la lecture du code)' : '', !l.valide ? el('span', { class: 'a-relire' }, ' — enfreint une règle de rangement du code') : '');
+  return [sortants.length && el('h3', {}, 'Utilise'), sortants.length && el('ul', {}, sortants.map((l) => ligne(l, parId.get(l.vers), verbe(l)))), entrants.length && el('h3', {}, 'Utilisé par'), entrants.length && el('ul', {}, entrants.map((l) => ligne(l, parId.get(l.de), 'par')))];
+}
+
+function contenuFiche(n, avecComposeur) {
+  const ex = n.explications || {};
+  const texte = niveau === 'detaille' ? ex.detaille || ex.simple : ex.simple || ex.detaille;
+  const blocs = [
+    el('p', {}, el('span', { class: 'etiquette' }, G.types[n.type]), n.route ? el('span', { class: 'etiquette' }, 'adresse ' + n.route) : ''),
+    el('h2', {}, n.nom),
+    n.resume && el('p', {}, n.resume),
+    n.aRelire && el('p', { class: 'a-relire' }, 'Le code de cette partie a changé depuis la rédaction de son explication : elle est peut-être dépassée. Demande « /appforge:graphe » pour la mettre à jour.'),
+    (ex.simple || ex.detaille) && el('div', { class: 'niveau', role: 'group', 'aria-label': 'Niveau d\'explication' }, ['simple', 'detaille'].map((v) => { const b = el('button', { 'aria-pressed': String(niveau === v) }, v === 'simple' ? 'En une image' : 'Plus en détail'); b.addEventListener('click', () => { niveau = v; afficherFiche(); }); return b; })),
+    texte && el('p', {}, texte),
+    (n.ouModifier || []).length && el('h3', {}, 'Où modifier quoi'),
+    (n.ouModifier || []).length && el('ul', {}, n.ouModifier.map((o) => el('li', {}, o.quoi + ' → ', el('code', {}, o.fichier)))),
+    ...relations(n),
+    (n.exigences || []).length && el('h3', {}, 'Besoins couverts'),
+    (n.exigences || []).length && el('p', {}, n.exigences.join(', ') + ' (voir projet/PRD.md)'),
+    (n.tests || []).length && el('h3', {}, 'Vérifié par'),
+    (n.tests || []).length && el('ul', {}, n.tests.map((t) => el('li', {}, el('code', {}, t)))),
+    el('details', {}, el('summary', {}, `Fichiers (${n.fichiers.length})`), el('ul', {}, n.fichiers.map((f) => el('li', {}, el('code', {}, f))))),
+  ];
+  if (avecComposeur) {
+    const zone = el('textarea', { id: 'envie', placeholder: 'Ex. : je voudrais que le bouton soit plus gros', 'aria-label': 'Ce que tu veux changer' });
+    const sortie = el('div', { class: 'demande', id: 'demande', hidden: '' });
+    const copier = el('button', { class: 'bouton' }, 'Préparer ma demande');
+    copier.addEventListener('click', async () => {
+      const t = `/appforge:modifier Dans « ${n.nom} » (${G.types[n.type].toLowerCase()}${n.route ? ', adresse ' + n.route : ''}) : ${zone.value.trim() || '…'}`;
+      sortie.textContent = t; sortie.hidden = false;
+      try { await navigator.clipboard.writeText(t); copier.textContent = 'Copié : colle-le dans Claude Code'; } catch { copier.textContent = 'Copie le texte ci-dessous dans Claude Code'; }
+    });
+    blocs.push(el('div', { class: 'composer' }, el('h3', {}, 'Je veux changer quelque chose ici'), zone, copier, sortie));
+  }
+  return blocs;
+}
+
+function afficherFiche() {
+  const fiche = document.getElementById('fiche');
+  if (!choisi) {
+    const n = (t) => G.noeuds.filter((x) => x.type === t).length;
+    fiche.replaceChildren(el('h2', {}, 'Comment lire cette carte'), el('p', {}, `Chaque boîte est un morceau de l'application : ${n('ecran')} écran(s), ${n('fonctionnalite')} fonctionnalité(s), ${n('donnee')} sorte(s) de données. Une flèche veut dire « utilise ».`), el('p', {}, 'Clique sur une boîte (ou touche Entrée) pour lire ce qu\'elle fait, où modifier quoi, et préparer une demande de changement.'), el('p', { class: 'legende' }, `Carte produite automatiquement à partir du code le ${new Date(G.genereLe).toLocaleDateString('fr-FR')} (${G.analyses} fichiers analysés). Les boîtes et les flèches viennent du code ; seuls les textes sont rédigés.`));
+    return;
+  }
+  fiche.replaceChildren(...contenuFiche(parId.get(choisi), true).filter(Boolean));
+  fiche.querySelectorAll('a[data-vers]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); choisir(a.dataset.vers); }));
+}
+
+function dessinerListe() {
+  const liste = document.getElementById('liste');
+  liste.replaceChildren(...COLONNES.flatMap(([type, titre]) => {
+    const ns = G.noeuds.filter((n) => n.type === type && correspond(n));
+    return ns.length ? [el('h2', {}, titre), ...ns.map((n) => el('details', { id: 'd-' + n.id }, el('summary', {}, n.nom), ...contenuFiche(n, false).slice(2).filter(Boolean)))] : [];
+  }));
+  liste.querySelectorAll('a[data-vers]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const d = document.getElementById('d-' + a.dataset.vers); if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); d.querySelector('summary').focus(); } }));
+}
+
+function choisir(id) { choisi = choisi === id ? null : id; dessiner(); afficherFiche(); if (choisi) document.querySelector(`[data-id="${CSS.escape(choisi)}"]`)?.focus(); }
+function vue(carte) {
+  document.getElementById('zone').hidden = !carte; document.getElementById('liste').hidden = carte;
+  document.getElementById('vue-carte').setAttribute('aria-pressed', String(carte)); document.getElementById('vue-liste').setAttribute('aria-pressed', String(!carte));
+}
+document.getElementById('vue-carte').addEventListener('click', () => vue(true));
+document.getElementById('vue-liste').addEventListener('click', () => vue(false));
+document.getElementById('recherche').addEventListener('input', (e) => { filtre = e.target.value.trim().toLowerCase(); dessiner(); dessinerListe(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && choisi) choisir(choisi); });
+document.getElementById('nom-app').textContent = G.app.nom ? '« ' + G.app.nom + ' »' : '';
+document.getElementById('legende').replaceChildren(...COLONNES.filter(([t]) => G.noeuds.some((n) => n.type === t)).map(([t]) => el('span', {}, el('span', { class: 'pastille', style: `background:${COULEURS[t]}` }), G.types[t])), el('span', {}, '┄ lien deviné'), G.liens.some((l) => !l.valide) ? el('span', { class: 'a-relire' }, '— rouge : règle de rangement enfreinte') : '');
+dessiner(); dessinerListe(); afficherFiche();
+</script>
+</body>
+</html>

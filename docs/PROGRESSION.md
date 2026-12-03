@@ -4,8 +4,8 @@
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
-- Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**.
-- Prochaine étape : tranche **T6** de `docs/PLAN.md` (boucle de construction) — skill, agents, hooks et scripts écrits et testés à l'unité ; reste l'essai réel de `/appforge:construire` sur le projet d'essai « courses ».
+- Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**, **T6**.
+- Prochaine étape : x
 
 ## Journal
 ### 2026-12-02 — session 1
@@ -41,3 +41,4 @@
 - **T3 terminée** : skill `creer` + fiches `terrain`, `profils`, `documents`, `stacks` ; `plan.mjs` (index des décisions et du plan), `lib/prd.mjs`, `doc.mjs`, agent `analyste`. 40 tests verts. Essai réel (projet d'essai « liste de courses », dans le scratchpad `courses/`) : questions une à une, réponses enregistrées dans `etat.json`, session neuve qui reprend à la bonne question, BRIEF + PRD (14 exigences E-01…E-14, forme vérifiée par `appforge plan exigences`) + 3 fiches de décision, validation → étape maquette + commit. Coût de l'essai : environ 2,5 $. Défauts trouvés et corrigés : fiches du plugin illisibles directement (→ `appforge doc`), permissions redemandées après le premier message (→ réglages minimaux à l'init).
 - **T4 terminée** : skill `maquette`, fiche `design`, gabarit `templates/projet/maquette/` (`index.html`, `tokens.css`, `cadre.css`/`cadre.js` : cadre de téléphone, navigation, outil de remarques à recopier), `design.mjs` (tokens.json, module TS, contrôle token inconnu / couleur en dur, page autonome), `capture.mjs` (captures ordinateur + mobile avec le Playwright du projet ou de la machine, erreurs de console). Essai réel sur « liste de courses » : 9 écrans (états compris), 18 captures, `DESIGN.md`, tokens cohérents, validation → étape plan + commit. Coût : environ 2,2 $.
 - **T5 terminée** : plan — skill planifier, contrôles de cohérence, réglages d'autorisations. Essai réel : plan de 16 tranches en 3 jalons écrit, contrôlé, validé et verrouillé (2 tours, 4 refus de commandes enchaînées, sans conséquence). Pièces de T6 déjà écrites dans le même commit (78 tests).
+- **T6 terminée** : boucle de construction — skill construire, agents développeur / renfort / évaluateur, relance automatique bornée (hook Stop), garde-fichiers (hook PreToolUse), mutants, contrôle d'architecture, avec-serveur. Essai réel sur « courses » : T-01 construite, évaluée (rapport détaillé, 8 captures) et validée du premier coup ; défaut trouvé et corrigé : la relance comptait à tort les pauses pendant qu'un agent travaillait.

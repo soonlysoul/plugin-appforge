@@ -107,6 +107,9 @@ test('stop : le hook bloque l\'arrêt et enregistre la boucle ; « boucle arrete
   assert.match(j.reason, /relance 1\/4/);
   assert.equal(lireEtat(d).boucle.iterations, 1);
   assert.equal(hook('stop.mjs', d, { hook_event_name: 'Stop', session_id: 'autre' }).out, '');
+  // un agent tourne encore en arrière-plan : simple pause, on ne compte rien
+  assert.equal(hook('stop.mjs', d, { hook_event_name: 'Stop', session_id: 'abc', background_tasks: [{ id: 't1', type: 'agent', status: 'running' }] }).out, '');
+  assert.equal(lireEtat(d).boucle.iterations, 1);
   appforge(d, ['etat', 'boucle', 'arreter', '--raison', 'essai']);
   assert.equal(lireEtat(d).boucle.active, false);
   assert.equal(hook('stop.mjs', d, { hook_event_name: 'Stop', session_id: 'abc' }).out, '');

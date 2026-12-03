@@ -33,7 +33,7 @@ Dis à la personne, en deux lignes, ce qui va se passer et qu'elle peut interrom
 
 **a. Démarrer.** `appforge taches demarrer T-NN`.
 
-**b. Développer.** Lance l'agent indiqué par `palier` :
+**b. Développer.** Lance l'agent indiqué par `palier`, **au premier plan** (`run_in_background: false`) : tu attends son compte rendu, tu ne fais rien d'autre pendant ce temps.
 
 - essai 1 ou 2 → agent `appforge:developpeur` ;
 - essai 3 (`renfort: true`) → agent `appforge:developpeur-renfort` ; si `appforge etat lire plan.meilleur_modele_autorise` répond `true`, demande pour cet agent le modèle le plus capable disponible, sinon ne précise aucun modèle.
@@ -42,7 +42,7 @@ Consigne à lui donner, rien de plus : l'identifiant de la tranche, le numéro d
 
 Son compte rendu dit `terminé` ou `échec` avec un type. S'il dit `échec` → étape d.
 
-**c. Évaluer.** Lance l'agent `appforge:evaluateur` avec seulement : l'identifiant de la tranche et le numéro d'essai. Ne lui transmets pas le compte rendu du développeur. Il rend `accepté` ou `refusé` et écrit `projet/evaluations/T-NN.md`.
+**c. Évaluer.** Lance l'agent `appforge:evaluateur`, au premier plan lui aussi, avec seulement : l'identifiant de la tranche et le numéro d'essai. Ne lui transmets pas le compte rendu du développeur. Il rend `accepté` ou `refusé` et écrit `projet/evaluations/T-NN.md`.
 
 **d. Conclure.**
 

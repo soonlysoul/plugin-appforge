@@ -36,6 +36,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   executer((entree, racine) => {
     const etat = lireEtat(racine);
     if (!etat.boucle?.active) return;
+    // Un agent (développeur, évaluateur) travaille encore en arrière-plan : ce n'est pas un arrêt,
+    // seulement une pause. Claude sera rappelé quand l'agent aura fini ; ne rien compter, ne rien relancer.
+    if ((entree.background_tasks || []).some((t) => !t.status || t.status === 'running')) return;
     const d = decider(etat.boucle, lireTaches(racine), entree.session_id);
     if (d.boucle === etat.boucle) return; // autre session : on ne touche à rien
     etat.boucle = d.boucle;

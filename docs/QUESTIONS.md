@@ -20,6 +20,10 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 - **Q-14 — Un plan tout neuf sans « statut ».** À l'essai réel, le plan écrit n'indiquait pas l'état de chaque morceau ; l'outil considère maintenant qu'un morceau sans état est « à faire », plutôt que d'exiger une écriture parfaite.
 - **Q-15 — Garde-fous sur les fichiers.** Un contrôle automatique refuse toute modification directe de la liste des tranches, du fichier de secrets et des rapports d'évaluation (réservés à l'évaluateur). C'est ce qui empêche celui qui construit de se noter lui-même.
 - **Q-16 — Relance automatique limitée.** En construction dans la conversation, Claude est relancé tout seul tant qu'il reste un morceau faisable, 10 fois au plus, et jamais si rien n'a avancé depuis 2 relances : pas de boucle sans fin qui consomme le quota.
+- **Q-17 — Pilote écrit en Node plutôt qu'en script shell.** Même comportement que prévu, mais testable automatiquement et utilisable aussi sous Windows sans installation supplémentaire.
+- **Q-18 — Le pilote s'arrête si des crédits payants seraient utilisés.** S'il détecte que la suite consommerait des crédits en plus de l'abonnement, il s'arrête et prévient, plutôt que de dépenser sans accord.
+- **Q-19 — Clé Telegram jamais dans la conversation.** Pour les notifications, la personne écrit elle-même sa clé dans un fichier ; le plugin ne la demande jamais dans le chat.
+- **Q-20 — `npm run verifier` hors de Claude Code.** Deux contrôles (architecture, design) passent par la commande `appforge`, disponible seulement dans Claude Code. Lancée à la main dans un terminal ordinaire, la vérification complète échouerait sur ces deux points. À documenter dans le README ; `npm run dev` n'est pas concerné.
 
 ## Renvoyé sans trancher (à toi de décider)
 

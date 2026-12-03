@@ -113,6 +113,9 @@ export function resume(racine) {
   if (s.blocages) l.push(`Blocages ouverts : ${s.blocages} (projet/BLOCAGES.md).`);
   if (s.questions) l.push(`Questions en attente de l'utilisateur : ${s.questions} (projet/QUESTIONS.md).`);
   if (etat.boucle?.active) l.push(`Boucle de construction active (relance ${etat.boucle.iterations}/${etat.boucle.max_iterations}).`);
+  if (etat.pilote?.actif) l.push(`Pilote automatique en marche depuis ${etat.pilote.demarre_le} (journal : appforge pilote journal).`);
+  else if (etat.pilote?.arret) l.push(`Pilote automatique arrêté : ${etat.pilote.arret}.`);
+  if (etat.derniere_erreur) l.push(`Dernier arrêt sur erreur : ${etat.derniere_erreur.sens} (${etat.derniere_erreur.quand})${etat.derniere_erreur.reprise_possible ? `, reprise possible vers ${etat.derniere_erreur.reprise_possible}` : ''}.`);
   const aLire = ['projet/PROGRESSION.md'];
   if (s.jalon && existsSync(join(racine, 'projet', 'phases'))) {
     const f = readdirSync(join(racine, 'projet', 'phases')).find((x) => x.startsWith(`jalon-${s.jalon.n}-`) || x === `jalon-${s.jalon.n}.md`);
