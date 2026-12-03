@@ -5,7 +5,8 @@
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
 - Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**, **T6**, **T7**, **T8**, **T9**, **T10**, **T13**.
-- Prochaine étape : **T14** — tout est prêt (README, LICENSE, CHANGELOG, auteur « appforge »). Il reste à obtenir l'accord pour créer le dépôt GitHub et pour pousser.
+- Prochaine étape : **T14 en cours** — accord donné le 2026-12-03 : dépôt public `soonlysoul/plugin-appforge`, envoi du code, et ajout à la marketplace `soon` (dépôt `soonlysoul/claude-plugins`) par une demande de fusion que l'utilisateur valide lui-même.
+- **Nom du plugin : `plugin-appforge`** (voir Q-25). Les commandes s'écrivent `/plugin-appforge:…` ; les entrées anciennes du journal gardent `/appforge:…`.
 
 ## Journal
 ### 2026-12-02 — session 1
@@ -58,4 +59,5 @@
 - Contrôles refaits ici avant publication : 104 tests verts (`npm test`) ; `claude plugin validate . --strict` passe ; aucun secret, aucune adresse personnelle ni chemin personnel dans les fichiers suivis.
 - README : ajout de la section « Ce qui reste à confirmer en vrai » (promise par le plan, elle manquait).
 - GitHub : `gh` est connecté et le nom `appforge` est libre sur le compte. **Rien n'est créé ni envoyé tant que l'accord n'est pas donné.**
-- À faire une fois le dépôt créé : remplacer `<adresse-du-depot>` dans le README par l'adresse réelle.
+- Réponse de l'utilisateur : public, sur la marketplace de Soon, nom `plugin-appforge`, envoi du code accepté.
+- Renommage fait : `plugin.json` et `marketplace.json` (nom, adresse du dépôt), préfixe des commandes et des agents dans 44 fichiers, README (installation par la marketplace `soon`). Vérifié : 104 tests verts, validation stricte, et `/plugin-appforge:aide` répond en vrai (`claude -p --plugin-dir`, 0,25 $). Les 6 évaluations n'ont pas été relancées après le renommage.

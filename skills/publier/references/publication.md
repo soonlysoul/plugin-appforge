@@ -9,7 +9,7 @@ Point décisif : **où vivent les données**. La base SQLite est un fichier sur 
 | Option | Pour qui | Données | À savoir |
 |---|---|---|---|
 | Hébergeur avec disque persistant (Fly.io, Railway, Render avec disque, un petit serveur) | usage familial ou petite équipe, on garde SQLite tel quel | le fichier reste sur un « volume » | demander explicitement un disque persistant ; souvent quelques euros par mois ; prévoir une copie de sauvegarde du fichier |
-| Hébergeur « sans serveur » (Vercel, Netlify) + base en ligne (Turso/libSQL, Neon, Supabase) | application ouverte à plus de monde | la base est un service à part | demande de remplacer l'accès aux données (`src/data/`) : c'est une **évolution** à planifier avec `/appforge:modifier`, pas un réglage |
+| Hébergeur « sans serveur » (Vercel, Netlify) + base en ligne (Turso/libSQL, Neon, Supabase) | application ouverte à plus de monde | la base est un service à part | demande de remplacer l'accès aux données (`src/data/`) : c'est une **évolution** à planifier avec `/plugin-appforge:modifier`, pas un réglage |
 | Rester sur l'ordinateur, accessible à la maison (même réseau Wi-Fi) | essai en famille, sans rien publier | fichier local | l'ordinateur doit rester allumé ; pas accessible hors de la maison |
 
 Avant l'envoi : `npm run build` passe ; les secrets sont dans les réglages de l'hébergeur, pas dans le code ; `.env` n'est pas dans git (`git check-ignore .env`) ; un secret qui protège l'accès (code famille, mot de passe) est assez long ; la page répond en HTTPS.

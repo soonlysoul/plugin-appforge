@@ -13,15 +13,15 @@ Rien n'est gardé en mémoire d'une conversation à l'autre : tout l'état est d
 ## 1. Constater
 
 1. `appforge etat resume` — étape, tranches, prochaine action, dernier arrêt sur erreur, pilote.
-2. `appforge pilote etat` — le pilote automatique tourne-t-il encore ? S'il tourne, **ne construis rien en parallèle** : dis où il en est, propose `/appforge:pilote journal` ou `/appforge:pilote arreter`, et arrête-toi.
+2. `appforge pilote etat` — le pilote automatique tourne-t-il encore ? S'il tourne, **ne construis rien en parallèle** : dis où il en est, propose `/plugin-appforge:pilote journal` ou `/plugin-appforge:pilote arreter`, et arrête-toi.
 3. `appforge taches integrite` (si un plan existe), puis `git status --short`.
 
 ## 2. Remettre en ordre
 
-- **Limite d'usage** signalée dans le résumé : dis simplement quand elle est levée. Si l'heure n'est pas passée, propose `/appforge:pilote demarrer`, qui attendra tout seul.
+- **Limite d'usage** signalée dans le résumé : dis simplement quand elle est levée. Si l'heure n'est pas passée, propose `/plugin-appforge:pilote demarrer`, qui attendra tout seul.
 - **Tranche restée « en cours »** : c'est normal après une coupure. Elle sera reprise là où elle en était, sans compter un essai de plus. Ne la remets pas à zéro.
 - **Fichiers modifiés non enregistrés** (`git status`) alors qu'aucune tranche n'est en cours : ne les supprime pas. Dis-le et demande quoi en faire.
-- **Plan modifié à la main** : dis-le sans jargon ; la construction refusera de continuer. Propose `/appforge:modifier` pour changer le plan proprement.
+- **Plan modifié à la main** : dis-le sans jargon ; la construction refusera de continuer. Propose `/plugin-appforge:modifier` pour changer le plan proprement.
 - **Boucle de construction restée active** d'une ancienne conversation : `appforge etat boucle arreter --raison "reprise"`.
 
 ## 3. Dire où on en est, puis relancer
@@ -32,11 +32,11 @@ La suite dépend de l'étape :
 
 | Étape | Commande à proposer |
 |---|---|
-| interview | `/appforge:creer` (reprend à la question suivante) |
-| maquette | `/appforge:maquette` |
-| plan | `/appforge:planifier` |
-| construction | `/appforge:construire` (dans cette conversation) ou `/appforge:pilote demarrer` (en arrière-plan) |
-| étape à essayer | `/appforge:construire` (rappelle comment essayer, puis recueille le verdict) |
-| terminé | `/appforge:modifier`, `/appforge:publier`, `/appforge:expliquer` |
+| interview | `/plugin-appforge:creer` (reprend à la question suivante) |
+| maquette | `/plugin-appforge:maquette` |
+| plan | `/plugin-appforge:planifier` |
+| construction | `/plugin-appforge:construire` (dans cette conversation) ou `/plugin-appforge:pilote demarrer` (en arrière-plan) |
+| étape à essayer | `/plugin-appforge:construire` (rappelle comment essayer, puis recueille le verdict) |
+| terminé | `/plugin-appforge:modifier`, `/plugin-appforge:publier`, `/plugin-appforge:expliquer` |
 
 Ne lance pas la suite toi-même : propose-la et laisse la personne choisir.

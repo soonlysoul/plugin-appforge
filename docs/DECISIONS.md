@@ -62,7 +62,7 @@ Un sous-agent est un « second Claude » lancé par le premier, avec une mémoir
 **Choix retenu**
 - Ce qui compte est le *contexte neuf par tranche*, pas le sous-agent en soi.
 - **Pilote automatique** : la session neuve est le développeur. Pas de sous-agent développeur.
-- **Mode interactif** (`/appforge:construire`) : un sous-agent développeur par tranche, pour que la conversation reste légère.
+- **Mode interactif** (`/plugin-appforge:construire`) : un sous-agent développeur par tranche, pour que la conversation reste légère.
 - **Évaluateur : toujours un sous-agent séparé**, dans les deux modes. C'est là que la séparation rapporte le plus, et elle répond au défaut « résumé trop confiant » : ce n'est pas le développeur qui déclare la tranche finie.
 - La perte d'information est limitée par les fichiers : la tranche, ses critères et la maquette sont sur disque, pas dans un message.
 

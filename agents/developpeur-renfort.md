@@ -1,6 +1,6 @@
 ---
 name: developpeur-renfort
-description: Dernier essai sur une tranche appforge qui a échoué deux fois - repart d'un contexte neuf, relit le problème depuis l'application et le rapport d'évaluation, sans le récit des essais précédents. Lancé par /appforge:construire au troisième essai.
+description: Dernier essai sur une tranche appforge qui a échoué deux fois - repart d'un contexte neuf, relit le problème depuis l'application et le rapport d'évaluation, sans le récit des essais précédents. Lancé par /plugin-appforge:construire au troisième essai.
 model: inherit
 effort: high
 ---

@@ -71,7 +71,7 @@ tests/e2e/<nom>.spec.ts     parcours joués dans la version web
 - **Parcours** : Playwright sur la version web, format téléphone. Sélecteurs par rôle, texte visible ou `getByTestId`.
 - **Logique** : Jest (`jest-expo`), fichiers `*.test.ts` à côté du code.
 - **Sur le vrai téléphone** : une tranche `humain` par jalon — « lance `npx expo start`, scanne le code avec Expo Go, vérifie ces points : … ». Si le téléphone et l'ordinateur ne sont pas sur le même réseau : `npx expo start --tunnel`.
-- Émulateur Android + Maestro : seulement si `/appforge:verifier-environnement` les trouve ; parcours dans `.maestro/`. Jamais requis.
+- Émulateur Android + Maestro : seulement si `/plugin-appforge:verifier-environnement` les trouve ; parcours dans `.maestro/`. Jamais requis.
 
 ## Voir l'application
 

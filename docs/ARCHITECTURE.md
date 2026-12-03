@@ -14,13 +14,13 @@ Trois principes tiennent tout le reste :
 
 ```mermaid
 flowchart TD
-    A["/appforge:creer<br/>Interview"] --> B["BRIEF + PRD + DECISIONS<br/>validés"]
-    B --> C["/appforge:maquette<br/>écran par écran"]
+    A["/plugin-appforge:creer<br/>Interview"] --> B["BRIEF + PRD + DECISIONS<br/>validés"]
+    B --> C["/plugin-appforge:maquette<br/>écran par écran"]
     C -->|retours| C
-    C --> D["/appforge:planifier<br/>jalons, tranches, permissions"]
+    C --> D["/plugin-appforge:planifier<br/>jalons, tranches, permissions"]
     D --> E{"Vérification<br/>de cohérence"}
     E -->|manque| D
-    E -->|ok| F["Construction autonome<br/>/appforge:construire ou /appforge:pilote"]
+    E -->|ok| F["Construction autonome<br/>/plugin-appforge:construire ou /plugin-appforge:pilote"]
     F --> G{"Fin de tranche"}
     G -->|tranche suivante| F
     G -->|3 échecs| H["BLOCAGES.md<br/>tranche indépendante ?"]
@@ -29,10 +29,10 @@ flowchart TD
     G -->|limite d'usage| W["Attente puis reprise"]
     W --> F
     G -->|jalon atteint| J["Démonstration<br/>captures, graphe, questions"]
-    J -->|retours| M["/appforge:modifier"]
+    J -->|retours| M["/plugin-appforge:modifier"]
     M --> F
     J -->|jalon suivant| F
-    J -->|terminé| P["/appforge:publier<br/>optionnel"]
+    J -->|terminé| P["/plugin-appforge:publier<br/>optionnel"]
 ```
 
 Dernière grande question posée à l'utilisateur : la validation du plan. Ensuite Claude ne s'arrête qu'aux jalons, aux blocages réels et aux limites d'usage.
@@ -45,21 +45,21 @@ Tous sous `skills/<nom>/SKILL.md`, courts (objectif : moins de 150 lignes), le d
 
 | Commande | Rôle | Se déclenche seule ? |
 |---|---|---|
-| `/appforge:creer` | Interview de départ, reprise si interrompue. Produit BRIEF, PRD, DECISIONS. | oui (« je veux créer une app ») |
-| `/appforge:maquette` | Maquette HTML cliquable + design tokens, vérifiée par captures, présentée écran par écran. | non |
-| `/appforge:planifier` | Jalons, tranches, `taches.json`, vérification de cohérence, permissions du projet expliquées et acceptées. | non |
-| `/appforge:construire` | Boucle autonome dans la session en cours (jusqu'au prochain jalon). | non |
-| `/appforge:pilote` | `demarrer`, `arreter`, `journal`, `telegram` : pilote automatique en arrière-plan. | non |
-| `/appforge:reprendre` | Lit l'état et repart de la bonne étape, quelle qu'elle soit. | oui (« on reprend ») |
-| `/appforge:modifier` | Changement : voie rapide ou parcours complet selon la taille. | oui |
-| `/appforge:annuler` | Retour au dernier jalon, après avoir expliqué ce qui sera perdu. | non |
-| `/appforge:expliquer` | Répond à une question sur l'app en langage simple. | oui |
-| `/appforge:graphe` | Régénère le graphe et `docs/comprendre/`. | non |
-| `/appforge:statut` | Où en est le projet, en 5 lignes. | oui |
-| `/appforge:verifier-environnement` | Contrôle Node, git, navigateurs, bac à sable, Android… et dit quoi installer. | non |
-| `/appforge:publier` | Mise en ligne guidée (optionnelle). | non |
-| `/appforge:importer` | Analyse un projet existant et crée les fichiers du plugin. | non |
-| `/appforge:aide` | Liste des commandes et prochaine action conseillée. | non |
+| `/plugin-appforge:creer` | Interview de départ, reprise si interrompue. Produit BRIEF, PRD, DECISIONS. | oui (« je veux créer une app ») |
+| `/plugin-appforge:maquette` | Maquette HTML cliquable + design tokens, vérifiée par captures, présentée écran par écran. | non |
+| `/plugin-appforge:planifier` | Jalons, tranches, `taches.json`, vérification de cohérence, permissions du projet expliquées et acceptées. | non |
+| `/plugin-appforge:construire` | Boucle autonome dans la session en cours (jusqu'au prochain jalon). | non |
+| `/plugin-appforge:pilote` | `demarrer`, `arreter`, `journal`, `telegram` : pilote automatique en arrière-plan. | non |
+| `/plugin-appforge:reprendre` | Lit l'état et repart de la bonne étape, quelle qu'elle soit. | oui (« on reprend ») |
+| `/plugin-appforge:modifier` | Changement : voie rapide ou parcours complet selon la taille. | oui |
+| `/plugin-appforge:annuler` | Retour au dernier jalon, après avoir expliqué ce qui sera perdu. | non |
+| `/plugin-appforge:expliquer` | Répond à une question sur l'app en langage simple. | oui |
+| `/plugin-appforge:graphe` | Régénère le graphe et `docs/comprendre/`. | non |
+| `/plugin-appforge:statut` | Où en est le projet, en 5 lignes. | oui |
+| `/plugin-appforge:verifier-environnement` | Contrôle Node, git, navigateurs, bac à sable, Android… et dit quoi installer. | non |
+| `/plugin-appforge:publier` | Mise en ligne guidée (optionnelle). | non |
+| `/plugin-appforge:importer` | Analyse un projet existant et crée les fichiers du plugin. | non |
+| `/plugin-appforge:aide` | Liste des commandes et prochaine action conseillée. | non |
 
 « Non » = `disable-model-invocation: true` : les commandes qui lancent un long travail ou une action sensible ne partent que sur demande explicite.
 
@@ -171,7 +171,7 @@ flowchart TD
 - Détection de limite : événement `rate_limit_event` « rejected » d'abord, texte du message ensuite (« hit your … limit · resets … »), attente prudente de 30 min renouvelable si l'heure est illisible.
 - Démarre et arrête lui-même le serveur de développement.
 - Permissions passées à chaque lancement (`--permission-mode`, `--settings`), car elles ne sont pas conservées.
-- Arrêt propre : `Ctrl+C` ou `/appforge:pilote arreter` (fichier d'arrêt lu entre deux sessions).
+- Arrêt propre : `Ctrl+C` ou `/plugin-appforge:pilote arreter` (fichier d'arrêt lu entre deux sessions).
 - Telegram : optionnel, clé dans `~/.config/appforge/telegram.env` (lue par le script seul). Messages courts, sans code ni secret.
 
 ## 6. Arborescence du plugin

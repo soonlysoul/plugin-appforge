@@ -17,8 +17,8 @@ Les fiches du plugin se lisent avec `appforge doc <nom>`, une commande à la foi
 
 `appforge etat resume`.
 
-- Interview ou maquette non terminée → renvoie vers `/appforge:creer` ou `/appforge:maquette`.
-- Plan déjà verrouillé → dis-le ; un changement passe par `/appforge:modifier`. Arrête-toi.
+- Interview ou maquette non terminée → renvoie vers `/plugin-appforge:creer` ou `/plugin-appforge:maquette`.
+- Plan déjà verrouillé → dis-le ; un changement passe par `/plugin-appforge:modifier`. Arrête-toi.
 - `projet/taches.json` contient déjà des tranches non verrouillées → reprends à l'étape 4 (contrôles) au lieu de tout réécrire.
 
 ## 2. Lire
@@ -49,7 +49,7 @@ Lance `appforge reglages apercu` et explique, sans jargon, ce que tu proposes :
 
 - « Pour construire sans te demander la permission à chaque commande, je règle le projet ainsi : je peux tout faire **dans le dossier de l'application** ; je ne lis jamais ton fichier de secrets ; envoyer quoi que ce soit sur internet (publication) te sera toujours demandé. »
 - Bac à sable disponible : « Les commandes tournent enfermées dans ce dossier : c'est la vraie barrière. »
-- Bac à sable indisponible : dis-le clairement, dis ce que cela change (« je te demanderai plus souvent la permission, et la protection repose sur des listes de commandes, moins solides ») et propose `/appforge:verifier-environnement` pour l'installer. Ne l'installe pas toi-même.
+- Bac à sable indisponible : dis-le clairement, dis ce que cela change (« je te demanderai plus souvent la permission, et la protection repose sur des listes de commandes, moins solides ») et propose `/plugin-appforge:verifier-environnement` pour l'installer. Ne l'installe pas toi-même.
 
 Sur accord : `appforge reglages appliquer` (ajoute `--domaines a.com,b.com` si la fiche de stack ou une tranche demande d'autres sites). Dis que ces réglages s'appliquent à la prochaine session ouverte dans le dossier.
 
@@ -81,4 +81,4 @@ git add -A
 git commit -m "Plan validé et verrouillé"
 ```
 
-Explique la suite en trois lignes : `/appforge:construire` construit dans cette conversation jusqu'à la première étape à essayer ; `/appforge:pilote demarrer` fait la même chose en arrière-plan, même en ton absence, et reprend tout seul après une limite d'usage ; `/appforge:statut` dit où on en est à tout moment. Ne lance pas la construction toi-même.
+Explique la suite en trois lignes : `/plugin-appforge:construire` construit dans cette conversation jusqu'à la première étape à essayer ; `/plugin-appforge:pilote demarrer` fait la même chose en arrière-plan, même en ton absence, et reprend tout seul après une limite d'usage ; `/plugin-appforge:statut` dit où on en est à tout moment. Ne lance pas la construction toi-même.

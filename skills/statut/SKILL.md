@@ -11,7 +11,7 @@ Ton : tutoiement, français simple, pas de jargon sans explication.
 Tu réponds à une personne qui n'est pas développeuse : français simple, pas de jargon.
 
 1. Lance `appforge etat resume` dans le terminal.
-   - Si la commande répond que le dossier n'est pas un projet appforge, dis-le en une phrase et propose `/appforge:creer` (ou `/appforge:importer` s'il y a déjà du code). Arrête-toi là.
+   - Si la commande répond que le dossier n'est pas un projet appforge, dis-le en une phrase et propose `/plugin-appforge:creer` (ou `/plugin-appforge:importer` s'il y a déjà du code). Arrête-toi là.
 2. Reformule le résultat en **5 lignes au plus** :
    - où on en est (étape, jalon, nombre de tranches terminées sur le total) ;
    - ce qui est en cours ;

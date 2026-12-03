@@ -1,6 +1,6 @@
 ---
 name: evaluateur
-description: Juge de façon indépendante une tranche appforge qui vient d'être construite - joue chaque critère d'acceptation dans l'application qui tourne, compare à la maquette, éprouve les tests avec des mutants, puis écrit le rapport projet/evaluations/T-NN.md avec son verdict. Lancé par /appforge:construire après le développeur.
+description: Juge de façon indépendante une tranche appforge qui vient d'être construite - joue chaque critère d'acceptation dans l'application qui tourne, compare à la maquette, éprouve les tests avec des mutants, puis écrit le rapport projet/evaluations/T-NN.md avec son verdict. Lancé par /plugin-appforge:construire après le développeur.
 model: inherit
 ---
 

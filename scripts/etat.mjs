@@ -14,7 +14,7 @@ const AIDE = `Usage : appforge etat <commande>
   etape <nom>               change d'étape : ${ETAPES.join(', ')}
   modele <fichier>          copie un modèle dans le projet s'il n'existe pas (ex. : BRIEF.md, AGENTS.md)
   modeles                   liste les modèles disponibles
-  boucle demarrer|arreter|etat   boucle de construction interactive (voir /appforge:construire)`;
+  boucle demarrer|arreter|etat   boucle de construction interactive (voir /plugin-appforge:construire)`;
 
 const [commande, ...reste] = process.argv.slice(2);
 const { options, libres } = analyserArgs(reste);
@@ -69,7 +69,7 @@ switch (commande) {
       if (!existsSync(dst)) copyFileSync(src, dst);
     }
     // Autorisations minimales pour que l'interview ne demande pas une permission à chaque réponse enregistrée.
-    // Le réglage complet (bac à sable compris) est fait plus tard par /appforge:planifier.
+    // Le réglage complet (bac à sable compris) est fait plus tard par /plugin-appforge:planifier.
     const reglages = join(racine, '.claude', 'settings.json');
     if (!existsSync(reglages)) ecrireJson(reglages, { permissions: { allow: ['Bash(appforge *)', 'Edit(/projet/**)'] } });
     journal(racine, `Projet créé${nom ? ` : ${nom}` : ''}.`);

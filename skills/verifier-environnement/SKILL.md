@@ -24,4 +24,4 @@ Tu parles à une personne qui n'est pas développeuse. Français simple.
 
 - **N'installe rien toi-même.** Tu donnes les commandes ; l'utilisateur les lance (dans un autre terminal, ou ici en tapant `!` devant la commande).
 - Une commande par bloc de code, sans texte autour, pour qu'elle soit facile à copier.
-- Si tout l'indispensable est là, termine par la prochaine action : `/appforge:creer`, ou `/appforge:reprendre` si un projet existe déjà.
+- Si tout l'indispensable est là, termine par la prochaine action : `/plugin-appforge:creer`, ou `/plugin-appforge:reprendre` si un projet existe déjà.

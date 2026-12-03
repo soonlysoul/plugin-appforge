@@ -51,7 +51,7 @@ export function consigne(s, moyens) {
   return [
     `Pilote automatique appforge : personne n'est devant l'écran. Construis UNE tranche, ${t.id} « ${t.titre} » (essai ${s.palier.essai}/${MAX_ESSAIS}), puis arrête-toi.`,
     s.palier.consigne,
-    'Lis `appforge doc procedure-tranche` et suis-la : `appforge taches demarrer`, puis tu joues toi-même le développeur (partie 2), puis tu lances l\'agent appforge:evaluateur avec seulement l\'identifiant de la tranche (partie 3), AU PREMIER PLAN (`run_in_background: false`) : tu attends son verdict dans ce même tour,' + (juge ? ` en demandant pour lui le modèle « ${juge} »,` : '') + ' puis tu conclus (partie 4) par `appforge taches valider` ou `appforge taches echec`.',
+    'Lis `appforge doc procedure-tranche` et suis-la : `appforge taches demarrer`, puis tu joues toi-même le développeur (partie 2), puis tu lances l\'agent plugin-appforge:evaluateur avec seulement l\'identifiant de la tranche (partie 3), AU PREMIER PLAN (`run_in_background: false`) : tu attends son verdict dans ce même tour,' + (juge ? ` en demandant pour lui le modèle « ${juge} »,` : '') + ' puis tu conclus (partie 4) par `appforge taches valider` ou `appforge taches echec`.',
     s.palier.essai > 1 ? `Avant de coder : lis projet/evaluations/${t.id}.md et écris trois lignes de diagnostic de l'échec précédent.` : '',
     'Ne pose aucune question : choisis l\'option raisonnable et note-la dans projet/QUESTIONS.md (« À valider »). Une commande à la fois. Si la cause d\'un échec n\'est pas dans le code (outil absent, réseau refusé, secret manquant, décision de la personne), conclus tout de suite par `appforge taches echec` avec le bon type.',
     'Ne rends jamais la main en « attendant » un agent ou une commande : cette session s\'arrête dès que tu t\'arrêtes, et le travail en arrière-plan serait perdu. Tant que la tranche n\'est conclue ni par `valider` ni par `echec`, continue.',
@@ -139,7 +139,7 @@ async function boucle() {
     const c = compter(taches);
     if (s.action !== 'tranche') {
       raison = {
-        jalon: `étape ${s.jalon?.n} prête à essayer (« ${s.jalon?.nom} ») : ouvre Claude Code dans le dossier et tape /appforge:construire`,
+        jalon: `étape ${s.jalon?.n} prête à essayer (« ${s.jalon?.nom} ») : ouvre Claude Code dans le dossier et tape /plugin-appforge:construire`,
         humain: s.message,
         bloque: s.message,
         termine: `tout est construit (${c.validee}/${c.total})`,
@@ -206,7 +206,7 @@ switch (commande) {
   case 'demarrer': {
     if (pidEnMarche()) echouer(`Le pilote tourne déjà (voir : appforge pilote etat).`);
     const taches = lireTaches(racine);
-    if (!taches.verrouille) echouer('Le plan n\'est pas verrouillé : /appforge:planifier d\'abord.');
+    if (!taches.verrouille) echouer('Le plan n\'est pas verrouillé : /plugin-appforge:planifier d\'abord.');
     const s = suivante(taches);
     if (s.action !== 'tranche') echouer(`Rien à construire automatiquement pour l'instant : ${s.message || s.action}.`);
     const journalSortie = openSync(F_LOG, 'a');

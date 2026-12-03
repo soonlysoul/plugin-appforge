@@ -1,6 +1,6 @@
 ---
 name: developpeur
-description: Construit une tranche d'un projet appforge - tests d'abord, puis le code le plus simple qui les fait passer, dans le respect de la maquette, des conventions et de l'architecture du projet. Lancé par /appforge:construire avec l'identifiant d'une tranche.
+description: Construit une tranche d'un projet appforge - tests d'abord, puis le code le plus simple qui les fait passer, dans le respect de la maquette, des conventions et de l'architecture du projet. Lancé par /plugin-appforge:construire avec l'identifiant d'une tranche.
 model: inherit
 ---
 

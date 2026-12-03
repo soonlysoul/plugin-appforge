@@ -5,7 +5,7 @@ Pour toutes les tranches : `claude plugin validate . --strict` sans erreur, et c
 
 | N° | Tranche | Fini quand… (vérifiable) |
 |---|---|---|
-| T0 | **Socle** : `plugin.json`, `marketplace.json`, arborescence, skill `aide` | validate passe ; `/appforge:aide` répond en `claude -p --plugin-dir .` |
+| T0 | **Socle** : `plugin.json`, `marketplace.json`, arborescence, skill `aide` | validate passe ; `/plugin-appforge:aide` répond en `claude -p --plugin-dir .` |
 | T1 | **État et modèles** : `templates/projet/*`, `etat.mjs`, `taches.mjs`, skill `statut`, hooks `SessionStart` et `PreCompact` | tests des scripts verts (`node --test`) ; dans un projet d'essai, une session neuve reçoit le résumé d'état ; hors projet, les hooks ne produisent rien |
 | T2 | **Environnement** : `verifier-env.sh`, `serveur.sh`, `maquette-serveur.mjs`, skill `verifier-environnement` | le contrôle liste ce qui est présent/absent sur cette machine ; un serveur d'essai démarre sur un port libre, répond, s'arrête |
 | T3 | **Interview** : skill `creer`, références (questions par profil, stacks), modèles BRIEF/PRD/DECISIONS | une interview jouée produit les 3 fichiers avec exigences numérotées ; interrompue puis relancée, elle reprend à la bonne question |

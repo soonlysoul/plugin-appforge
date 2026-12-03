@@ -133,7 +133,7 @@ switch (commande) {
     break;
   case 'demarrer': {
     exigerIntegrite();
-    if (!taches.verrouille) echouer("Le plan n'est pas verrouillé : termine /appforge:planifier d'abord.");
+    if (!taches.verrouille) echouer("Le plan n'est pas verrouillé : termine /plugin-appforge:planifier d'abord.");
     const t = trouver(libres[0]);
     if (t.statut === 'validee') echouer(`${t.id} est déjà validée.`);
     if (t.statut === 'bloquee') echouer(`${t.id} est bloquée (voir projet/BLOCAGES.md). Utilise « appforge taches debloquer ${t.id} » si le problème est levé.`);

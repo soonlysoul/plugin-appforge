@@ -1,4 +1,4 @@
-// Résumé d'état : la même fonction sert à /appforge:statut et au hook SessionStart.
+// Résumé d'état : la même fonction sert à /plugin-appforge:statut et au hook SessionStart.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { lireEtat, lireTaches } from './projet.mjs';
@@ -61,22 +61,22 @@ export function situation(racine) {
   let prochaine;
   switch (etat.etape) {
     case 'interview':
-      prochaine = "continuer l'interview avec /appforge:creer";
+      prochaine = "continuer l'interview avec /plugin-appforge:creer";
       break;
     case 'maquette':
-      prochaine = 'continuer la maquette avec /appforge:maquette';
+      prochaine = 'continuer la maquette avec /plugin-appforge:maquette';
       break;
     case 'plan':
-      prochaine = 'préparer ou valider le plan avec /appforge:planifier';
+      prochaine = 'préparer ou valider le plan avec /plugin-appforge:planifier';
       break;
     case 'termine':
-      prochaine = "l'application est terminée ; /appforge:modifier pour un changement, /appforge:publier pour la mettre en ligne";
+      prochaine = "l'application est terminée ; /plugin-appforge:modifier pour un changement, /plugin-appforge:publier pour la mettre en ligne";
       break;
     default:
-      if (!s || s.action === 'plan') prochaine = 'valider le plan avec /appforge:planifier';
-      else if (s.action === 'tranche') prochaine = `construire la tranche ${s.tranche.id} « ${s.tranche.titre} » (essai ${s.palier.essai}/${MAX_ESSAIS}) avec /appforge:construire ou /appforge:pilote demarrer`;
-      else if (s.action === 'humain') prochaine = s.message + ' Voir /appforge:reprendre.';
-      else if (s.action === 'jalon') prochaine = `faire essayer le jalon ${s.jalon.n} « ${s.jalon.nom} » à l'utilisateur, puis le valider ou noter ses retours (/appforge:reprendre)`;
+      if (!s || s.action === 'plan') prochaine = 'valider le plan avec /plugin-appforge:planifier';
+      else if (s.action === 'tranche') prochaine = `construire la tranche ${s.tranche.id} « ${s.tranche.titre} » (essai ${s.palier.essai}/${MAX_ESSAIS}) avec /plugin-appforge:construire ou /plugin-appforge:pilote demarrer`;
+      else if (s.action === 'humain') prochaine = s.message + ' Voir /plugin-appforge:reprendre.';
+      else if (s.action === 'jalon') prochaine = `faire essayer le jalon ${s.jalon.n} « ${s.jalon.nom} » à l'utilisateur, puis le valider ou noter ses retours (/plugin-appforge:reprendre)`;
       else if (s.action === 'bloque') prochaine = s.message + ' Voir projet/BLOCAGES.md.';
       else prochaine = "l'application est terminée";
   }

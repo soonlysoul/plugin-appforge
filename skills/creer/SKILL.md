@@ -16,9 +16,9 @@ Idée donnée au lancement : $ARGUMENTS
 ## 1. Démarrer ou reprendre
 
 1. Lance `appforge etat resume`.
-   - **Le dossier n'est pas un projet** : regarde ce qu'il contient (`ls -A`). S'il y a déjà du code d'application, propose `/appforge:importer` et arrête-toi. Sinon lance `appforge etat init --nom "<nom provisoire>"`, puis `git init` si le dossier n'est pas encore suivi par git (dis-le en une phrase : « je garde un historique pour pouvoir revenir en arrière »).
+   - **Le dossier n'est pas un projet** : regarde ce qu'il contient (`ls -A`). S'il y a déjà du code d'application, propose `/plugin-appforge:importer` et arrête-toi. Sinon lance `appforge etat init --nom "<nom provisoire>"`, puis `git init` si le dossier n'est pas encore suivi par git (dis-le en une phrase : « je garde un historique pour pouvoir revenir en arrière »).
    - **Le projet existe et l'étape est « interview »** : lance `appforge etat lire interview`. Ne repose aucune question déjà répondue. Rappelle en deux ou trois lignes ce que tu as retenu, puis reprends à `interview.question_en_cours` si elle existe, sinon au premier terrain non couvert.
-   - **Le projet est plus avancé** (étape maquette, plan, construction…) : dis où il en est et propose `/appforge:reprendre`, ou `/appforge:modifier` pour un changement. Ne refais pas l'interview.
+   - **Le projet est plus avancé** (étape maquette, plan, construction…) : dis où il en est et propose `/plugin-appforge:reprendre`, ou `/plugin-appforge:modifier` pour un changement. Ne refais pas l'interview.
 2. Lance `appforge doc terrain` et lis le résultat (les sujets à couvrir et les clés d'enregistrement). Lance `appforge doc profils` dès que tu sais quel genre d'application c'est.
 
 Les fiches du plugin se lisent toujours avec `appforge doc <nom>`, une commande à la fois, jamais en ouvrant le fichier directement : elles sont hors du dossier du projet.
@@ -62,13 +62,13 @@ Les choix que tu as faits seul et qui méritent confirmation vont dans `projet/Q
 
 ## 5. Vérifier qu'un constructeur n'aurait pas à deviner
 
-Lance **un** sous-agent `appforge:analyste` avec cette consigne : « Lis projet/BRIEF.md et projet/PRD.md. Tu es un constructeur compétent qui ne pourra jamais parler à l'auteur. Liste uniquement les points où tu devrais deviner et où te tromper changerait l'application. Dix au plus, du plus grave au moins grave. » Trie ses remarques en trois tas : déjà répondu (ignore) ; mineur (tu tranches et tu l'écris dans le PRD et dans QUESTIONS.md « À valider ») ; **à demander à la personne**. Pose ce dernier tas en un seul message, numéroté, trois questions au plus. Un seul tour : ne relance pas l'analyste.
+Lance **un** sous-agent `plugin-appforge:analyste` avec cette consigne : « Lis projet/BRIEF.md et projet/PRD.md. Tu es un constructeur compétent qui ne pourra jamais parler à l'auteur. Liste uniquement les points où tu devrais deviner et où te tromper changerait l'application. Dix au plus, du plus grave au moins grave. » Trie ses remarques en trois tas : déjà répondu (ignore) ; mineur (tu tranches et tu l'écris dans le PRD et dans QUESTIONS.md « À valider ») ; **à demander à la personne**. Pose ce dernier tas en un seul message, numéroté, trois questions au plus. Un seul tour : ne relance pas l'analyste.
 
 ## 6. Faire valider et passer la main
 
 Présente le résultat sans faire lire les fichiers : l'application en deux phrases, la liste des écrans, les exigences **indispensables** en une ligne chacune, ce qui est remis à plus tard, les outils choisis en une phrase, et les questions « à valider ». Demande : « Est-ce que c'est bien l'application que tu veux ? ».
 
 - Corrections demandées : mets à jour les fichiers, représente seulement ce qui a changé.
-- Accord donné : lance `appforge etat ecrire interview.termine true`, `appforge etat etape maquette`, enregistre dans git (`git add -A` puis `git commit -m "Interview : brief, exigences et décisions"`), puis dis que la suite est `/appforge:maquette` : voir les écrans avant de construire.
+- Accord donné : lance `appforge etat ecrire interview.termine true`, `appforge etat etape maquette`, enregistre dans git (`git add -A` puis `git commit -m "Interview : brief, exigences et décisions"`), puis dis que la suite est `/plugin-appforge:maquette` : voir les écrans avant de construire.
 
 N'enchaîne pas sur la maquette de toi-même : c'est une étape longue, la personne la lance quand elle veut.

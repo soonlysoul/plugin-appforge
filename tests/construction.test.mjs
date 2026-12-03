@@ -12,16 +12,16 @@ const hook = (nom, cwd, entree) => lancer(cwd, process.execPath, [join(PLUGIN, '
 // ---------- garde-fichiers ----------
 test('garde : taches.json et .env refusés pour tous, evaluations réservé à l\'évaluateur', () => {
   assert.match(refusFichier('projet/taches.json', ''), /appforge taches/);
-  assert.match(refusFichier('projet/taches.json', 'appforge:evaluateur'), /appforge taches/);
-  assert.match(refusFichier('.env', 'appforge:developpeur'), /secrets/);
+  assert.match(refusFichier('projet/taches.json', 'plugin-appforge:evaluateur'), /appforge taches/);
+  assert.match(refusFichier('.env', 'plugin-appforge:developpeur'), /secrets/);
   assert.match(refusFichier('.env.local', ''), /secrets/);
   assert.equal(refusFichier('.env.example', ''), null);
-  assert.match(refusFichier('projet/evaluations/T-01.md', 'appforge:developpeur'), /évaluateur/);
+  assert.match(refusFichier('projet/evaluations/T-01.md', 'plugin-appforge:developpeur'), /évaluateur/);
   assert.match(refusFichier('projet/evaluations/T-01.md', ''), /évaluateur/);
-  assert.equal(refusFichier('projet/evaluations/T-01.md', 'appforge:evaluateur'), null);
+  assert.equal(refusFichier('projet/evaluations/T-01.md', 'plugin-appforge:evaluateur'), null);
   assert.equal(refusFichier('projet/evaluations/T-01.md', 'evaluateur'), null);
-  assert.match(refusFichier('src/app/page.tsx', 'appforge:evaluateur'), /ne modifie pas le code/);
-  assert.equal(refusFichier('src/app/page.tsx', 'appforge:developpeur'), null);
+  assert.match(refusFichier('src/app/page.tsx', 'plugin-appforge:evaluateur'), /ne modifie pas le code/);
+  assert.equal(refusFichier('src/app/page.tsx', 'plugin-appforge:developpeur'), null);
   assert.equal(refusFichier('projet/QUESTIONS.md', ''), null);
 });
 
@@ -38,8 +38,8 @@ test('garde : commandes de terminal', () => {
   assert.match(refusCommande('node -e "require(\'fs\').writeFileSync(\'projet/taches.json\',\'\')"', ''), /appforge taches/);
   assert.match(refusCommande('cat .env', ''), /secrets/);
   assert.match(refusCommande('cp .env.example .env', ''), /secrets/);
-  assert.match(refusCommande('echo "- Verdict : accepté" > projet/evaluations/T-01.md', 'appforge:developpeur'), /évaluateur/);
-  assert.equal(refusCommande('echo ok > projet/evaluations/T-01.md', 'appforge:evaluateur'), null);
+  assert.match(refusCommande('echo "- Verdict : accepté" > projet/evaluations/T-01.md', 'plugin-appforge:developpeur'), /évaluateur/);
+  assert.equal(refusCommande('echo ok > projet/evaluations/T-01.md', 'plugin-appforge:evaluateur'), null);
 });
 
 test('garde : le hook répond « deny » dans un projet et se tait ailleurs', () => {
@@ -48,7 +48,7 @@ test('garde : le hook répond « deny » dans un projet et se tait ailleurs', ()
   assert.equal(JSON.parse(r.out).hookSpecificOutput.permissionDecision, 'deny');
   const ok = hook('garde-fichiers.mjs', d, { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: 'src/app/page.tsx' } });
   assert.equal(ok.out, '');
-  const rel = hook('garde-fichiers.mjs', d, { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: 'projet/evaluations/T-01.md' }, agent_type: 'appforge:evaluateur' });
+  const rel = hook('garde-fichiers.mjs', d, { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: 'projet/evaluations/T-01.md' }, agent_type: 'plugin-appforge:evaluateur' });
   assert.equal(rel.out, '');
   const libre = projet({ verrouiller: false });
   assert.equal(hook('garde-fichiers.mjs', libre, { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: 'projet/taches.json' } }).out, '', 'plan non verrouillé : écriture libre');

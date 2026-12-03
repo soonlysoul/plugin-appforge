@@ -88,7 +88,7 @@ fi
 
 echo "== Pilote automatique (optionnel) =="
 if [ -f "$HOME/.config/appforge/telegram.env" ]; then ligne "[OK]" "Telegram" "configuration trouvée (~/.config/appforge/telegram.env)"
-else ligne "[OPTIONNEL]" "Telegram" "non configuré : les nouvelles du pilote restent dans le journal (/appforge:pilote telegram pour le régler)"; fi
+else ligne "[OPTIONNEL]" "Telegram" "non configuré : les nouvelles du pilote restent dans le journal (/plugin-appforge:pilote telegram pour le régler)"; fi
 if a curl; then ligne "[OK]" "curl" "présent"; else ligne "[OPTIONNEL]" "curl" "absent : nécessaire seulement pour Telegram ($(installer curl curl))"; fi
 
 echo "== Bilan =="

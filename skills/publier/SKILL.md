@@ -23,7 +23,7 @@ Une commande à la fois, français simple.
 ## 1. Est-ce prêt ?
 
 1. `appforge etat resume`. S'il reste des tranches à construire, une étape à valider ou des blocages : dis-le et propose de finir d'abord. Publier une application à moitié construite est possible seulement si la personne le demande en connaissance de cause.
-2. `npm run verifier` : tout doit passer. Sinon, arrête-toi et propose `/appforge:construire`.
+2. `npm run verifier` : tout doit passer. Sinon, arrête-toi et propose `/plugin-appforge:construire`.
 3. `git status --short` : tout doit être enregistré.
 4. Lis `projet/BRIEF.md` (qui utilisera l'application, combien de personnes), `projet/decisions/` (hébergement déjà discuté ?), `.env.example` (secrets nécessaires) et `appforge doc publication`.
 
@@ -35,7 +35,7 @@ Note le choix dans une fiche `projet/decisions/` puis `appforge plan decisions`.
 
 ## 3. Préparer (sans rien envoyer)
 
-Tout ce qui peut être fait sur l'ordinateur : réglages de production, variables décrites dans `.env.example`, page d'erreur, icône, nom. Si cela demande du code, c'est une modification comme une autre : `/appforge:modifier`, puis reviens ici.
+Tout ce qui peut être fait sur l'ordinateur : réglages de production, variables décrites dans `.env.example`, page d'erreur, icône, nom. Si cela demande du code, c'est une modification comme une autre : `/plugin-appforge:modifier`, puis reviens ici.
 
 ## 4. Le pas à pas de la personne
 
@@ -45,7 +45,7 @@ Tout ce qui peut être fait sur l'ordinateur : réglages de production, variable
 2. **Arrêt obligatoire — dépense.** S'il y a un coût : montant, fréquence, comment arrêter. Attends un « oui ».
 3. **Secrets.** La personne les saisit elle-même (réglages de l'hébergeur ou `.env`). Tu ne les lis pas.
 4. **Envoi.** Montre la commande, explique ce qu'elle envoie et où. Lance-la seulement après accord ; la demande de permission qui s'affiche est normale.
-5. **Vérifier en vrai.** Demande l'adresse obtenue et fais essayer le parcours principal, sur téléphone si c'est l'usage prévu. Un défaut → `/appforge:modifier`.
+5. **Vérifier en vrai.** Demande l'adresse obtenue et fais essayer le parcours principal, sur téléphone si c'est l'usage prévu. Un défaut → `/plugin-appforge:modifier`.
 
 ## 5. Conclure
 

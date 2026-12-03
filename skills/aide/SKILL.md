@@ -18,7 +18,7 @@ Tu réponds à une personne qui n'est pas développeuse. Français simple, phras
    - S'il n'existe pas, ne lance rien.
 2. Affiche le tableau des commandes ci-dessous, tel quel.
 3. Termine par **une seule** phrase « Prochaine action conseillée : … » :
-   - pas de projet → `/appforge:creer` (ou `/appforge:importer` si le dossier contient déjà du code) ;
+   - pas de projet → `/plugin-appforge:creer` (ou `/plugin-appforge:importer` si le dossier contient déjà du code) ;
    - projet existant → la prochaine action donnée par le résumé d'état.
 
 Ne fais rien d'autre : pas de création de fichier, pas de question.
@@ -27,20 +27,20 @@ Ne fais rien d'autre : pas de création de fichier, pas de question.
 
 | Commande | À quoi elle sert |
 |---|---|
-| `/appforge:creer` | Démarrer : je te pose des questions pour comprendre l'application que tu veux. |
-| `/appforge:maquette` | Voir et corriger les écrans avant de construire. |
-| `/appforge:planifier` | Découper le travail en étapes et régler les autorisations. |
-| `/appforge:construire` | Construire dans cette conversation, jusqu'à la prochaine étape à essayer. |
-| `/appforge:pilote` | Construire en arrière-plan, même pendant ton absence (`demarrer`, `arreter`, `journal`, `telegram`). |
-| `/appforge:reprendre` | Reprendre là où on s'était arrêté. |
-| `/appforge:statut` | Savoir où en est le projet, en quelques lignes. |
-| `/appforge:modifier` | Demander un changement ou une nouvelle fonctionnalité. |
-| `/appforge:annuler` | Revenir à la dernière étape validée. |
-| `/appforge:expliquer` | Poser une question sur le fonctionnement de ton application. |
-| `/appforge:graphe` | Mettre à jour la carte de l'application et les documents d'explication. |
-| `/appforge:verifier-environnement` | Vérifier que ton ordinateur a tout ce qu'il faut. |
-| `/appforge:publier` | Mettre l'application en ligne (optionnel). |
-| `/appforge:importer` | Utiliser appforge sur un projet qui existe déjà. |
-| `/appforge:aide` | Afficher cette aide. |
+| `/plugin-appforge:creer` | Démarrer : je te pose des questions pour comprendre l'application que tu veux. |
+| `/plugin-appforge:maquette` | Voir et corriger les écrans avant de construire. |
+| `/plugin-appforge:planifier` | Découper le travail en étapes et régler les autorisations. |
+| `/plugin-appforge:construire` | Construire dans cette conversation, jusqu'à la prochaine étape à essayer. |
+| `/plugin-appforge:pilote` | Construire en arrière-plan, même pendant ton absence (`demarrer`, `arreter`, `journal`, `telegram`). |
+| `/plugin-appforge:reprendre` | Reprendre là où on s'était arrêté. |
+| `/plugin-appforge:statut` | Savoir où en est le projet, en quelques lignes. |
+| `/plugin-appforge:modifier` | Demander un changement ou une nouvelle fonctionnalité. |
+| `/plugin-appforge:annuler` | Revenir à la dernière étape validée. |
+| `/plugin-appforge:expliquer` | Poser une question sur le fonctionnement de ton application. |
+| `/plugin-appforge:graphe` | Mettre à jour la carte de l'application et les documents d'explication. |
+| `/plugin-appforge:verifier-environnement` | Vérifier que ton ordinateur a tout ce qu'il faut. |
+| `/plugin-appforge:publier` | Mettre l'application en ligne (optionnel). |
+| `/plugin-appforge:importer` | Utiliser appforge sur un projet qui existe déjà. |
+| `/plugin-appforge:aide` | Afficher cette aide. |
 
 Parcours habituel : `creer` → `maquette` → `planifier` → `construire` (ou `pilote`) → essai de l'étape → `modifier` si besoin → étape suivante.

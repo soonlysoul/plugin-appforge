@@ -22,5 +22,5 @@ executer((entree, racine) => {
   etat.derniere_erreur = { type, sens: SENS[type] || 'erreur de l\'outil', message, quand: maintenant(), reprise_possible: reprise ? reprise.toISOString() : null };
   if (etat.boucle?.active) etat.boucle = { ...etat.boucle, active: false, arret: SENS[type] || type };
   ecrireEtat(racine, etat);
-  journal(racine, `Arrêt sur erreur : ${SENS[type] || type}${message ? ` (« ${message} »)` : ''}. Rien n'est perdu : /appforge:reprendre.`);
+  journal(racine, `Arrêt sur erreur : ${SENS[type] || type}${message ? ` (« ${message} »)` : ''}. Rien n'est perdu : /plugin-appforge:reprendre.`);
 });

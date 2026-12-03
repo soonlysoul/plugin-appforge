@@ -16,7 +16,7 @@ Une commande à la fois, français simple.
 1. `appforge etat resume`. S'il n'y a pas encore de code (étape interview, maquette ou plan), dis que la carte existera après la première tranche construite, et arrête-toi.
 2. `appforge graphe`.
    - « dependency-cruiser n'est pas installé » ou « Aucun fichier analysé » : explique simplement (un outil de contrôle manque ou une version ne convient pas), donne la correction indiquée par le message, et arrête-toi. Ne produis jamais une carte à la main.
-3. Si le résultat signale des textes à (ré)écrire, ou si les documents de `docs/comprendre/` manquent ou datent d'avant la dernière étape : lance l'agent `appforge:redacteur` au premier plan (modèle : celui que donne `appforge routeur --role redacteur`, aucun s'il vaut `null`), avec pour consigne « mets à jour les textes signalés et les six documents ». Sinon, passe à la suite.
+3. Si le résultat signale des textes à (ré)écrire, ou si les documents de `docs/comprendre/` manquent ou datent d'avant la dernière étape : lance l'agent `plugin-appforge:redacteur` au premier plan (modèle : celui que donne `appforge routeur --role redacteur`, aucun s'il vaut `null`), avec pour consigne « mets à jour les textes signalés et les six documents ». Sinon, passe à la suite.
 4. `appforge graphe` une dernière fois, puis `git add docs/comprendre src/features` et `git commit -m "Carte et explications à jour"`.
 5. Dis à la personne, en quatre lignes :
    - où est la carte : `docs/comprendre/graphe.html`, à ouvrir par double-clic (elle marche sans internet) ;

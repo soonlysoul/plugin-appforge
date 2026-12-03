@@ -76,7 +76,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       break;
     }
     case 'appliquer': {
-      if (voulu === 'oui' && !dispo.disponible) echouer(`Bac à sable demandé mais ${dispo.raison}. Lance /appforge:verifier-environnement pour savoir quoi installer.`);
+      if (voulu === 'oui' && !dispo.disponible) echouer(`Bac à sable demandé mais ${dispo.raison}. Lance /plugin-appforge:verifier-environnement pour savoir quoi installer.`);
       let existant = {};
       if (existsSync(fichier)) {
         try {

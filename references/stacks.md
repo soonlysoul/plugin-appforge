@@ -13,7 +13,7 @@ Deux stacks seulement en version 0.1. Les fiches détaillées (commandes, struct
 
 **Next.js + SQLite**
 - Aucun compte à créer pour démarrer : tout tourne sur l'ordinateur.
-- La base SQLite est un simple fichier. Parfait pour construire et essayer. Pour une mise en ligne ouverte à d'autres personnes, il faudra un hébergeur et, souvent, une base en ligne : c'est l'objet de `/appforge:publier`, plus tard.
+- La base SQLite est un simple fichier. Parfait pour construire et essayer. Pour une mise en ligne ouverte à d'autres personnes, il faudra un hébergeur et, souvent, une base en ligne : c'est l'objet de `/plugin-appforge:publier`, plus tard.
 - Sur téléphone, c'est une page web : pas d'icône dans le magasin d'applications, pas de notifications fiables.
 
 **Expo**

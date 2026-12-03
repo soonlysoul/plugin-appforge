@@ -19,7 +19,7 @@ export function refusFichier(rel, agent) {
   const estRedacteur = /(^|:)redacteur$/.test(agent || '');
   if (rel === 'projet/taches.json') return "projet/taches.json ne se modifie pas directement : utilise « appforge taches … » (demarrer, valider, echec, bloquer, ajouter). C'est ce qui garantit qu'une tranche validée est réellement prouvée.";
   if (estEnv(rel)) return 'Le fichier .env contient les secrets de l\'utilisateur : Claude ne le lit pas et ne l\'écrit pas. Décris la variable attendue dans .env.example et demande à l\'utilisateur de la remplir.';
-  if (rel.startsWith('projet/evaluations/')) return estEvaluateur ? null : 'Les rapports de projet/evaluations/ sont écrits uniquement par l\'agent évaluateur (appforge:evaluateur) : celui qui construit ne se note pas lui-même.';
+  if (rel.startsWith('projet/evaluations/')) return estEvaluateur ? null : 'Les rapports de projet/evaluations/ sont écrits uniquement par l\'agent évaluateur (plugin-appforge:evaluateur) : celui qui construit ne se note pas lui-même.';
   if (estEvaluateur) return 'L\'évaluateur ne modifie pas le code ni les documents : il écrit seulement dans projet/evaluations/. Décris le problème dans ton rapport.';
   if (estRedacteur && !rel.startsWith('docs/comprendre/') && !/(^|\/)feature\.json$/.test(rel)) return 'Le rédacteur écrit seulement dans docs/comprendre/ et dans les textes des fichiers feature.json.';
   return null;
@@ -47,7 +47,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const outil = entree.tool_name || '';
     const donnees = entree.tool_input || {};
     const agent = entree.agent_type || '';
-    // Tant que le plan n'est pas verrouillé, taches.json s'écrit librement (c'est /appforge:planifier qui le rédige).
+    // Tant que le plan n'est pas verrouillé, taches.json s'écrit librement (c'est /plugin-appforge:planifier qui le rédige).
     let verrouille = true;
     try {
       verrouille = lireTaches(racine).verrouille === true;

@@ -26,7 +26,7 @@ export function decider(boucle, taches, sessionId) {
   const message = [
     `La construction n'est pas terminée (relance ${b.iterations}/${b.max_iterations || 10}).`,
     `Prochaine tranche : ${t.id} « ${t.titre} », essai ${s.palier.essai}/${MAX_ESSAIS}. ${s.palier.consigne}`,
-    'Reprendre la boucle de /appforge:construire à l\'étape « Pour chaque tranche » : appforge taches suivante, puis développeur, évaluateur, appforge taches valider.',
+    'Reprendre la boucle de /plugin-appforge:construire à l\'étape « Pour chaque tranche » : appforge taches suivante, puis développeur, évaluateur, appforge taches valider.',
     'Si la boucle doit vraiment s\'arrêter (raison de la liste fermée), lancer « appforge etat boucle arreter --raison "…" » puis expliquer pourquoi à l\'utilisateur.',
   ].join('\n');
   return { relancer: true, raison: message, boucle: b };

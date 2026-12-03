@@ -19,7 +19,7 @@ export function trouverRacine(depart = process.cwd()) {
 
 export function racineOuErreur(depart) {
   const r = trouverRacine(depart);
-  if (!r) echouer("Ce dossier n'est pas un projet appforge (pas de fichier projet/etat.json). Commence par /appforge:creer.");
+  if (!r) echouer("Ce dossier n'est pas un projet appforge (pas de fichier projet/etat.json). Commence par /plugin-appforge:creer.");
   return r;
 }
 

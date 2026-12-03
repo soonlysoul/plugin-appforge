@@ -17,8 +17,8 @@ Français simple, une commande à la fois.
 
 ## 1. Situer
 
-1. `appforge etat resume`, puis `appforge pilote etat`. Pilote en marche → il faut l'arrêter d'abord (`/appforge:pilote arreter`) ; arrête-toi.
-2. Étape interview ou maquette : rien n'est encore construit — renvoie vers `/appforge:creer` ou `/appforge:maquette`, qui acceptent les changements directement. Arrête-toi.
+1. `appforge etat resume`, puis `appforge pilote etat`. Pilote en marche → il faut l'arrêter d'abord (`/plugin-appforge:pilote arreter`) ; arrête-toi.
+2. Étape interview ou maquette : rien n'est encore construit — renvoie vers `/plugin-appforge:creer` ou `/plugin-appforge:maquette`, qui acceptent les changements directement. Arrête-toi.
 3. Reformule la demande en une phrase et fais-la confirmer si elle est ambiguë (une seule question).
 
 ## 2. Mesurer : retouche ou évolution ?
@@ -45,21 +45,21 @@ Dans le doute, c'est une évolution. Dis à la personne ce que tu as conclu, en 
    - `jalon` : le jalon en cours. Si tous les jalons sont validés, ajoute un nouveau jalon dans le même fichier : `"jalons": [ { "n": <dernier + 1>, "nom": "Retouches", "description": "…" } ]`.
    - Critères : ce qu'on verra, précisément (« le bouton affiche "Mettre dans la liste" »), et « les parcours existants passent toujours ».
 4. `appforge taches ajouter projet/modifs/T-NN.json`, puis `appforge etat etape construction`. Enregistre : `git add -A`, puis `git commit -m "Retouche planifiée : <titre>"`.
-5. Dis en deux lignes ce qui va être fait (une retouche passe en premier, avant la suite du plan), puis propose `/appforge:construire` tel quel, sans numéro de tranche (ou lance-le si la personne a déjà dit « vas-y »). La retouche passe par le développeur et l'évaluateur comme toute tranche.
+5. Dis en deux lignes ce qui va être fait (une retouche passe en premier, avant la suite du plan), puis propose `/plugin-appforge:construire` tel quel, sans numéro de tranche (ou lance-le si la personne a déjà dit « vas-y »). La retouche passe par le développeur et l'évaluateur comme toute tranche.
 
 ## 3b. Parcours complet
 
-1. **Impact.** Lance l'agent `appforge:analyste` au premier plan : « Quel est l'impact de ce changement : <demande> ? Liste les exigences, écrans, données, fonctionnalités et tests touchés, et les risques pour ce qui marche déjà. »
+1. **Impact.** Lance l'agent `plugin-appforge:analyste` au premier plan : « Quel est l'impact de ce changement : <demande> ? Liste les exigences, écrans, données, fonctionnalités et tests touchés, et les risques pour ce qui marche déjà. »
 2. **Besoin.** Mets à jour `projet/PRD.md` : nouvelle exigence `E-NN` (priorité, écrans, « vérifiable quand ») ; une exigence remplacée est marquée « (abandonnée) » dans son titre, pas supprimée. Un vrai choix (technique ou de fonctionnement) reçoit une fiche dans `projet/decisions/` puis `appforge plan decisions`.
-3. **Écrans.** Si un écran apparaît ou change nettement : mets à jour la maquette (mêmes règles que `/appforge:maquette` : `appforge doc design`, captures regardées) et fais valider l'écran par la personne **avant** de planifier.
+3. **Écrans.** Si un écran apparaît ou change nettement : mets à jour la maquette (mêmes règles que `/plugin-appforge:maquette` : `appforge doc design`, captures regardées) et fais valider l'écran par la personne **avant** de planifier.
 4. **Plan.** Écris `projet/modifs/T-NN.json` avec les nouvelles tranches (`appforge doc decoupage` : verticales, complexité 6 au plus, critères observables), dans un nouveau jalon si le changement mérite d'être essayé à part. Un plan verrouillé ne se réécrit pas : on ajoute. Une tranche existante devenue inutile et pas encore construite se neutralise par `appforge taches bloquer T-NN --raison "remplacée par T-MM"`.
 5. `appforge taches ajouter projet/modifs/T-NN.json`, `appforge coherence`, `appforge plan index`. Corrige jusqu'à zéro erreur.
 6. **Accord.** Présente sans jargon : ce qui change pour l'utilisateur, ce qui est touché dans l'existant et le risque, le nombre de morceaux, toute dépense. Demande l'accord.
    - Refus ou hésitation : `git status` montre ce qui a été écrit ; propose de l'annuler.
-7. Sur accord : `appforge etat etape construction`, `git add -A`, `git commit -m "Modification planifiée : <titre>"`, puis propose `/appforge:construire` ou `/appforge:pilote demarrer`.
+7. Sur accord : `appforge etat etape construction`, `git add -A`, `git commit -m "Modification planifiée : <titre>"`, puis propose `/plugin-appforge:construire` ou `/plugin-appforge:pilote demarrer`.
 
 ## Dans tous les cas
 
 - Une envie qui dépasse nettement l'application d'origine (autre public, autre plate-forme) : dis-le franchement et propose un nouveau projet.
-- Après construction, les explications sont à rafraîchir : `/appforge:graphe`.
-- Si le changement ne plaît pas : `/appforge:annuler` revient à la dernière étape validée.
+- Après construction, les explications sont à rafraîchir : `/plugin-appforge:graphe`.
+- Si le changement ne plaît pas : `/plugin-appforge:annuler` revient à la dernière étape validée.

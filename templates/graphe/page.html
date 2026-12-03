@@ -140,7 +140,7 @@ function contenuFiche(n, avecComposeur) {
     el('p', {}, el('span', { class: 'etiquette' }, G.types[n.type]), n.route ? el('span', { class: 'etiquette' }, 'adresse ' + n.route) : ''),
     el('h2', {}, n.nom),
     n.resume && el('p', {}, n.resume),
-    n.aRelire && el('p', { class: 'a-relire' }, 'Le code de cette partie a changé depuis la rédaction de son explication : elle est peut-être dépassée. Demande « /appforge:graphe » pour la mettre à jour.'),
+    n.aRelire && el('p', { class: 'a-relire' }, 'Le code de cette partie a changé depuis la rédaction de son explication : elle est peut-être dépassée. Demande « /plugin-appforge:graphe » pour la mettre à jour.'),
     (ex.simple || ex.detaille) && el('div', { class: 'niveau', role: 'group', 'aria-label': 'Niveau d\'explication' }, ['simple', 'detaille'].map((v) => { const b = el('button', { 'aria-pressed': String(niveau === v) }, v === 'simple' ? 'En une image' : 'Plus en détail'); b.addEventListener('click', () => { niveau = v; afficherFiche(); }); return b; })),
     texte && el('p', {}, texte),
     (n.ouModifier || []).length && el('h3', {}, 'Où modifier quoi'),
@@ -157,7 +157,7 @@ function contenuFiche(n, avecComposeur) {
     const sortie = el('div', { class: 'demande', id: 'demande', hidden: '' });
     const copier = el('button', { class: 'bouton' }, 'Préparer ma demande');
     copier.addEventListener('click', async () => {
-      const t = `/appforge:modifier Dans « ${n.nom} » (${G.types[n.type].toLowerCase()}${n.route ? ', adresse ' + n.route : ''}) : ${zone.value.trim() || '…'}`;
+      const t = `/plugin-appforge:modifier Dans « ${n.nom} » (${G.types[n.type].toLowerCase()}${n.route ? ', adresse ' + n.route : ''}) : ${zone.value.trim() || '…'}`;
       sortie.textContent = t; sortie.hidden = false;
       try { await navigator.clipboard.writeText(t); copier.textContent = 'Copié : colle-le dans Claude Code'; } catch { copier.textContent = 'Copie le texte ci-dessous dans Claude Code'; }
     });

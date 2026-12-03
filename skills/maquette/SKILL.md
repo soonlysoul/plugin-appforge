@@ -20,10 +20,10 @@ Les fiches du plugin se lisent avec `appforge doc <nom>`, une commande à la foi
 
 Lance `appforge etat resume`, puis `appforge etat lire maquette`.
 
-- Pas de projet, ou interview non terminée → renvoie vers `/appforge:creer` et arrête-toi.
+- Pas de projet, ou interview non terminée → renvoie vers `/plugin-appforge:creer` et arrête-toi.
 - `maquette.ecrans` est vide → la maquette est à construire : étape 2.
 - Des écrans existent déjà → ne reconstruis rien. S'il y a des remarques (dans `$ARGUMENTS` ou dans le message), va à l'étape 5 ; sinon reprends la présentation au premier écran dont le statut n'est pas `valide` (étape 4).
-- Étape déjà « plan » ou plus loin et la personne veut changer un écran : c'est `/appforge:modifier`.
+- Étape déjà « plan » ou plus loin et la personne veut changer un écran : c'est `/plugin-appforge:modifier`.
 
 ## 2. Construire
 
@@ -82,4 +82,4 @@ git add -A
 git commit -m "Maquette validée"
 ```
 
-Dis que la suite est `/appforge:planifier` : le découpage du travail en étapes à essayer. Ne la lance pas toi-même.
+Dis que la suite est `/plugin-appforge:planifier` : le découpage du travail en étapes à essayer. Ne la lance pas toi-même.

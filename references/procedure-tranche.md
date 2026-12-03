@@ -51,9 +51,9 @@ L'évaluateur ne lit pas le récit du développeur : il juge l'application.
 
 | Essai | Moyens |
 |---|---|
-| 1 | agent `appforge:developpeur`, normal |
+| 1 | agent `plugin-appforge:developpeur`, normal |
 | 2 | même agent ; il écrit d'abord le diagnostic de l'échec précédent, puis réfléchit davantage |
-| 3 | agent `appforge:developpeur-renfort` : contexte neuf, aucun souvenir des essais ratés ; meilleur modèle seulement si `plan.meilleur_modele_autorise` vaut `true` |
+| 3 | agent `plugin-appforge:developpeur-renfort` : contexte neuf, aucun souvenir des essais ratés ; meilleur modèle seulement si `plan.meilleur_modele_autorise` vaut `true` |
 
 Après 3 essais : bloquée. On ne baisse jamais l'exigence pour faire passer une tranche : pas de test supprimé, désactivé ou affaibli, pas de critère réinterprété.
 

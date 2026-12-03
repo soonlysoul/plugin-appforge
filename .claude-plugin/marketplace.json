@@ -1,10 +1,10 @@
 {
-  "name": "appforge",
-  "description": "Le plugin appforge : créer une application web ou mobile sans être développeur.",
+  "name": "plugin-appforge",
+  "description": "Marketplace locale de plugin-appforge, pour l'essayer depuis une copie du dépôt.",
   "owner": { "name": "appforge" },
   "plugins": [
     {
-      "name": "appforge",
+      "name": "plugin-appforge",
       "source": "./",
       "description": "Créer une application web ou mobile sans être développeur : interview, maquette, plan, construction autonome vérifiée."
     }

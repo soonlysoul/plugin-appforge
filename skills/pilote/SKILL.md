@@ -16,14 +16,14 @@ Français simple. Une commande à la fois.
 
 ## demarrer
 
-1. `appforge etat resume`. Plan non verrouillé → `/appforge:planifier`. Étape à essayer en attente → `/appforge:construire` (c'est elle qui recueille le verdict). Arrête-toi dans ces deux cas.
-2. `appforge reglages verifier`. Si les autorisations du projet ne sont pas en place, dis-le : sans elles le pilote sera refusé à chaque commande. Propose `/appforge:planifier` (étape des autorisations) et arrête-toi.
+1. `appforge etat resume`. Plan non verrouillé → `/plugin-appforge:planifier`. Étape à essayer en attente → `/plugin-appforge:construire` (c'est elle qui recueille le verdict). Arrête-toi dans ces deux cas.
+2. `appforge reglages verifier`. Si les autorisations du projet ne sont pas en place, dis-le : sans elles le pilote sera refusé à chaque commande. Propose `/plugin-appforge:planifier` (étape des autorisations) et arrête-toi.
 3. `appforge pilote demarrer`.
 4. Explique en cinq lignes au plus :
    - la construction continue en arrière-plan, **tant que l'ordinateur reste allumé et non en veille** ; cette fenêtre peut être fermée ;
    - elle s'arrête d'elle-même à la prochaine étape à essayer, si quelque chose bloque, ou à la fin ;
    - si la limite d'usage de l'abonnement est atteinte, le pilote attend l'heure de retour et reprend seul ; il n'utilise jamais de crédits payants ;
-   - pour suivre : `/appforge:pilote journal` ou `/appforge:statut` ; pour arrêter : `/appforge:pilote arreter`.
+   - pour suivre : `/plugin-appforge:pilote journal` ou `/plugin-appforge:statut` ; pour arrêter : `/plugin-appforge:pilote arreter`.
 
 ## arreter
 

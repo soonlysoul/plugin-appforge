@@ -28,6 +28,7 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 - **Q-21 — Tutoiement partout.** À l'essai, une commande vouvoyait et les autres tutoyaient : toutes tutoient maintenant.
 - **Q-22 — Une icône simple** a été dessinée pour le plugin (un téléphone avec une coche), demandée par le contrôle du catalogue de plugins.
 - **Q-24 — Routeur de modèle et d'effort.** Suite à ta question (2026-12-03) : une table de règles fixe choisit le modèle et l'effort de chaque session selon le rôle, la taille du morceau et le numéro d'essai. Trois profils, choisis au moment du plan : économe, équilibré (par défaut), qualité maximale. L'évaluateur reste toujours sur un modèle fort ; après un échec les moyens montent quel que soit le profil. Voir la table : `appforge routeur`.
+- **Q-25 — Nom du plugin : `plugin-appforge`.** Décision de l'utilisateur (2026-12-03) : le plugin est publié sur la marketplace `soon` sous le nom `plugin-appforge`. La règle de cette marketplace veut le même nom dans le dépôt, dans `plugin.json` et dans le catalogue. Conséquence : les commandes s'écrivent `/plugin-appforge:creer`, `/plugin-appforge:statut`, etc. La commande interne `appforge` (dossier `bin/`), le dossier `~/.config/appforge/` et le nom affiché « AppForge » ne changent pas. Les entrées plus anciennes de ce fichier et du journal gardent l'ancienne écriture `/appforge:…`.
 
 ## Renvoyé sans trancher (à toi de décider)
 

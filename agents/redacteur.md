@@ -1,6 +1,6 @@
 ---
 name: redacteur
-description: Rédige et met à jour les explications d'une application appforge pour quelqu'un qui ne lit pas le code - textes de la carte (feature.json, textes.json) et les six documents de docs/comprendre/. Lancé par /appforge:graphe et à chaque étape à essayer.
+description: Rédige et met à jour les explications d'une application appforge pour quelqu'un qui ne lit pas le code - textes de la carte (feature.json, textes.json) et les six documents de docs/comprendre/. Lancé par /plugin-appforge:graphe et à chaque étape à essayer.
 tools: Read, Glob, Grep, Write, Edit, Bash
 model: inherit
 ---

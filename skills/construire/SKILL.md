@@ -18,13 +18,13 @@ Une commande à la fois (pas de `&&`, pas de boucle). La procédure détaillée 
 
 `appforge etat resume`
 
-- Plan non verrouillé → renvoie vers `/appforge:planifier`. Arrête-toi.
+- Plan non verrouillé → renvoie vers `/plugin-appforge:planifier`. Arrête-toi.
 - Jalon en attente d'essai → rappelle comment essayer (étape 4) et arrête-toi.
 - `appforge taches integrite` en erreur → dis-le simplement (« le plan a été modifié en dehors de l'outil ») et arrête-toi.
 
 Puis démarre la boucle : `appforge etat boucle demarrer --session ${CLAUDE_SESSION_ID} --max $ARGUMENTS` (sans `--max` si aucun nombre n'est donné). Tant qu'elle est active, tu seras relancé automatiquement si tu t'arrêtes alors qu'il reste une tranche faisable.
 
-Dis à la personne, en deux lignes, ce qui va se passer et qu'elle peut interrompre à tout moment (touche Échap) puis reprendre avec `/appforge:construire`.
+Dis à la personne, en deux lignes, ce qui va se passer et qu'elle peut interrompre à tout moment (touche Échap) puis reprendre avec `/plugin-appforge:construire`.
 
 ## 2. Pour chaque tranche
 
@@ -37,8 +37,8 @@ Dis à la personne, en deux lignes, ce qui va se passer et qu'elle peut interrom
 
 **b. Développer.** Lance l'agent indiqué par `palier`, **au premier plan** (`run_in_background: false`) : tu attends son compte rendu, tu ne fais rien d'autre pendant ce temps.
 
-- essai 1 ou 2 → agent `appforge:developpeur` ;
-- essai 3 (`renfort: true`) → agent `appforge:developpeur-renfort`.
+- essai 1 ou 2 → agent `plugin-appforge:developpeur` ;
+- essai 3 (`renfort: true`) → agent `plugin-appforge:developpeur-renfort`.
 
 **Modèle.** La réponse de `appforge taches suivante` contient `moyens` : pour le développeur et pour l'évaluateur, le modèle conseillé d'après la taille de la tranche, le numéro d'essai et le profil choisi au plan. Passe ce modèle à l'agent (`moyens.developpeur.modele`) ; s'il vaut `null`, ne précise aucun modèle.
 
@@ -46,7 +46,7 @@ Consigne à lui donner, rien de plus : l'identifiant de la tranche, le numéro d
 
 Son compte rendu dit `terminé` ou `échec` avec un type. S'il dit `échec` → étape d.
 
-**c. Évaluer.** Lance l'agent `appforge:evaluateur`, au premier plan lui aussi, avec le modèle `moyens.evaluateur.modele`, et pour consigne seulement : l'identifiant de la tranche et le numéro d'essai. Ne lui transmets pas le compte rendu du développeur. Il rend `accepté` ou `refusé` et écrit `projet/evaluations/T-NN.md`.
+**c. Évaluer.** Lance l'agent `plugin-appforge:evaluateur`, au premier plan lui aussi, avec le modèle `moyens.evaluateur.modele`, et pour consigne seulement : l'identifiant de la tranche et le numéro d'essai. Ne lui transmets pas le compte rendu du développeur. Il rend `accepté` ou `refusé` et écrit `projet/evaluations/T-NN.md`.
 
 **d. Conclure.**
 
@@ -63,9 +63,9 @@ Les seules raisons d'arrêt (liste fermée) :
 
 1. **Étape à essayer** (`jalon`) → étape 4.
 2. **La personne doit agir** (`humain`) : explique l'action ou la dépense en langage simple, pas à pas. Dépense acceptée → `appforge taches accord T-NN`. Action faite → `appforge taches valider T-NN --humain`.
-3. **Plus rien de faisable** (`bloque`) : résume chaque blocage (une phrase : ce qui coince, ce qu'il faudrait) et propose la suite : fournir ce qui manque puis `appforge taches debloquer T-NN`, ou changer le besoin avec `/appforge:modifier`.
+3. **Plus rien de faisable** (`bloque`) : résume chaque blocage (une phrase : ce qui coince, ce qu'il faudrait) et propose la suite : fournir ce qui manque puis `appforge taches debloquer T-NN`, ou changer le besoin avec `/plugin-appforge:modifier`.
 4. **Tout est construit** (`termine`).
-5. **Limite d'usage ou erreur répétée de l'outil** : dis-le, rien n'est perdu, `/appforge:construire` reprendra.
+5. **Limite d'usage ou erreur répétée de l'outil** : dis-le, rien n'est perdu, `/plugin-appforge:construire` reprendra.
 
 Avant de t'arrêter pour une de ces raisons : `appforge etat boucle arreter --raison "<raison>"`.
 
@@ -83,5 +83,5 @@ Quand `suivante` répond `jalon` :
 
 - « C'est bon » → `appforge taches jalon-valider N`, `appforge etat etape construction`. Jalon suivant : écris d'abord `projet/phases/jalon-<N+1>-<nom>.md` en tenant compte de ses retours, puis reprends l'étape 1.
 - Un défaut par rapport à ce qui était prévu → décris-le dans un fichier JSON de tranche de type `retouche` et `appforge taches ajouter <fichier>`, puis reprends la boucle.
-- Une envie nouvelle → `/appforge:modifier`.
-- Dernier jalon validé → `appforge etat etape termine`, et présente `/appforge:publier`.
+- Une envie nouvelle → `/plugin-appforge:modifier`.
+- Dernier jalon validé → `appforge etat etape termine`, et présente `/plugin-appforge:publier`.

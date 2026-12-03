@@ -1,9 +1,11 @@
 {
-  "name": "appforge",
+  "name": "plugin-appforge",
   "displayName": "AppForge",
   "version": "0.1.0",
   "description": "Créer une application web ou mobile sans être développeur : interview, maquette, plan, construction autonome vérifiée, explications en langage simple.",
   "author": { "name": "appforge" },
+  "homepage": "https://github.com/soonlysoul/plugin-appforge",
+  "repository": "https://github.com/soonlysoul/plugin-appforge",
   "license": "MIT",
   "keywords": ["application", "web", "mobile", "non-developpeur", "francais", "nextjs", "expo"]
 }
