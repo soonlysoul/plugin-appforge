@@ -73,7 +73,9 @@ function lancerSession(s, etat) {
   if (existsSync(reglages)) args.push('--settings', reglages); // les permissions ne sont pas conservées d'un lancement à l'autre
   if (!process.env.APPFORGE_PLUGIN_INSTALLE) args.push('--plugin-dir', RACINE_PLUGIN);
   if (s.palier.essai >= 2) args.push('--effort', 'high');
-  if (s.palier.renfort && etat.plan?.meilleur_modele_autorise === true) args.push('--model', etat.plan.meilleur_modele || 'opus');
+  // Modèle : celui choisi pour le projet (plan.modele) s'il y en a un ; au dernier essai, le meilleur si l'utilisateur l'a autorisé.
+  const modele = s.palier.renfort && etat.plan?.meilleur_modele_autorise === true ? etat.plan.meilleur_modele || 'opus' : etat.plan?.modele || process.env.APPFORGE_MODELE;
+  if (modele) args.push('--model', modele);
   const sortie = openSync(fichier, 'w');
   const delai = Number(process.env.APPFORGE_DELAI_SESSION_S || 90 * 60);
   return new Promise((ok) => {
