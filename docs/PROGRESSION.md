@@ -2,6 +2,105 @@
 
 > Ce fichier permet à n'importe quelle nouvelle session de reprendre le travail sans rien perdre.
 
+## Chantier en cours : la passation automatique (copie de travail `appforge-passation`)
+
+> Ce dossier est une **copie** du plugin, faite pour ce chantier. L'original (`/home/soon/Documents/plugins/appforge`) et l'essai en cours (`/home/soon/Documents/projets/maintenance-pv`) sont en **lecture seule** ; dans l'essai, seul `ESSAI-PLUGIN.md` se lit. Rien n'est publié ni poussé sans accord demandé juste avant.
+
+**But (demande du 5 décembre 2026).** Le plugin décide lui-même quand repartir d'une mémoire neuve, écrit l'état avant, et reprend sans geste de l'utilisateur, sur tout le parcours (interview, maquette, plan, construction, étapes à essayer, modifications). Si un geste reste inévitable : le dire, et le réduire à une commande courte affichée par le plugin.
+
+**Où on en est (mis à jour à chaque tranche ; heures lues avec `date`).**
+- Étape 1 de la demande (lire) : **faite**. Lu : README, ARCHITECTURE, DECISIONS, recherche, les skills creer / maquette / planifier / construire / pilote / reprendre / modifier, `hooks/hooks.json`, `scripts/hooks/`, `pilote.mjs`, `etat.mjs`, et dans le journal de l'essai les rubriques « Où on en est » et « Reprise après /clear ».
+- Étape 2 (recherche et essais réels) : **faite** (dernier essai réel de la série à 16 h 38, deux essais de faisabilité ensuite). Faits, sources et huit essais réels : `docs/recherche.md`, section 4. À retenir :
+  - aucun programme ne peut vider la conversation à la place de la personne ;
+  - un hook de démarrage « à réveil » (`asyncRewake`, code de sortie 2) fait repartir une session neuve sans rien taper, au démarrage comme après `/clear` ;
+  - la session réveillée garde son jugement : elle a refusé un texte en forme d'ordre, et a repris 5 fois sur 5 quand le réveil ne donnait que des faits et que la règle de reprise était écrite dans les règles du projet. Ne jamais déguiser le réveil en message de la personne ;
+  - un « lanceur » (programme à nous qui ferme `claude` par un signal et le rouvre) change de session sans geste dans le même terminal ;
+  - plancher d'une session neuve : environ 27 500 jetons.
+- Étape 3 (questions à l'utilisateur, trois au plus, une par message) : **faite**, deux questions posées.
+  - Question 1 (lanceur ou non) : réponse de l'utilisateur, mot pour mot : « Avec le lanceur ». Le lanceur sera donc construit ; `/clear` reste le repli quand Claude est ouvert sans lui.
+  - Question 2 (avertissement sur `bin/`) : réponse de l'utilisateur, mot pour mot : « 1 ». Donc **on ne touche pas à `bin/`**, et aucun test enregistré n'est modifié. Le critère « la validation stricte passe » est remplacé, avec son accord, par : « la validation stricte ne signale rien d'autre que l'avertissement connu sur `bin` », contrôlé par une commande (`npm run valider`, à écrire en tranche P0). Le déplacement du dossier pourra faire l'objet d'un petit chantier à part, plus tard.
+  - Pas de troisième question : le reste relève de la technique ou se décide dans le plan.
+- Étape 4 (plan) : **faite.** Plan écrit le 5 décembre à 17 h 36 (voir « Plan du chantier » ci-dessous). **Accord de l'utilisateur, mot pour mot : « oui », reçu le 6 décembre 2026.**
+- Étape 5 (construction) : **en cours depuis le 6 décembre 2026, 16 h 00**, sur la branche `passation` de cette copie. L'avancement tranche par tranche est dans la colonne « État » du tableau du plan, et dans « Journal du chantier » juste après.
+- Étapes 6 à 8 (essai réel, documents, retour dans l'original) : pas commencées.
+
+**Choix déjà arrêtés pour le plan (à confirmer par l'accord sur le plan).**
+- Mécanisme commun à tous les cas : une note de passation écrite dans `projet/` (étape, ce qui vient d'être fait, prochaine action, question en attente), puis un réveil factuel au démarrage de la session neuve. La règle de reprise va dans les règles du projet (`AGENTS.md`), acceptées par la personne.
+- Moments de passation : seulement à des points sûrs déclarés par les skills (changement d'étape ; entre deux tranches quand la conversation est lourde). Jamais en cours de tranche, jamais avec une question en attente.
+- En arrière-plan : le pilote garde une session neuve par tranche (`claude -p`). `claude --bg` marche mais n'est pas retenu (aperçu de recherche, rien de plus que le pilote).
+- Repli honnête : si la session neuve ne reprend pas d'elle-même, elle le dit et un mot suffit.
+- Le réveil ne doit pas se déclencher dans une session du pilote (qui reçoit déjà sa consigne).
+- Construction sur une branche `passation` de cette copie, un commit local par tranche.
+
+**État de départ relevé (commit `56ca10f`, avant tout changement).**
+- `npm test` : vert (104 tests).
+- `claude plugin validate . --strict` : **échoue déjà**, avec Claude Code 2.1.337, sur un avertissement que la 2.1.334 ne donnait pas : « bin: claude.ai refuses a plugin with files in its bin/ folder, though Claude Code loads it. To publish there, move the files to another folder and run them by path. » Ce n'est pas dû à ce chantier. Décision de l'utilisateur (question 2) : ne pas toucher à `bin/` ; contrôle équivalent par `npm run valider`.
+
+**Ce que le journal de l'essai montre (travail manuel à supprimer).** Cinq passations à la main : après l'interview, après la maquette, après le plan, après l'essai de l'étape 1, avant la construction de T-45. À chaque fois : l'utilisateur demande « le prompt pour lancer dans une nouvelle session », le point « Où on en est » est réécrit, il tape `/clear`, colle le texte, puis tape la commande du plugin pour l'étape suivante. Le plugin, lui, redonne bien l'état au démarrage, mais chaque skill finit par « ne lance pas la suite toi-même ».
+
+**Garde-fou rencontré (5 décembre, 16 h 33).** Une commande d'essai contenant `rm -rf` sur un dossier temporaire a été bloquée par le garde-fou `guard-destructive` du plugin-orchestrator. Message montré à l'utilisateur. Suppression ni relancée ni contournée : les essais prennent un dossier neuf à chaque fois, sans rien effacer. Règle pour la suite : **aucun `rm -rf`**.
+
+**Prudence relevée pendant les essais.**
+- `claude agents --json --all` liste aussi les autres sessions de l'utilisateur : toujours filtrer avec `--cwd <dossier d'essai>`, ne rien lire ni toucher d'autre.
+- Les essais lancent de vraies sessions sur l'abonnement : modèle léger quand le modèle n'importe pas, et un serveur tmux à part (`tmux -L passation-essai`), à arrêter à la fin.
+- Le plugin « sonde » et les dossiers d'essai sont dans le dossier temporaire de la session, hors de ce dépôt.
+
+## Plan du chantier « passation » (présenté le 5 décembre 2026, accepté le 6 décembre 2026)
+
+### Ce qui sera construit, en bref
+
+- **Une note de passation**, écrite par une commande dans `projet/etat.json` (clé `passation`) et recopiée en clair dans `projet/PROGRESSION.md` : l'étape, ce qui vient d'être fait, la prochaine action, la question en attente s'il y en a une. La prochaine action est calculée par le script depuis l'état du projet : elle reste toujours dans le parcours déjà accepté par la personne.
+- **Une décision automatique**, prise par le hook de fin de tour (`Stop`) : passation seulement à un point sûr déclaré par un skill, jamais avec une tranche en cours, un agent au travail ou une question posée ; et seulement si la conversation est assez lourde.
+- **Un réveil** : hook de démarrage `asyncRewake`, texte factuel, jamais un ordre, jamais déguisé en message de la personne. La règle de reprise est dans `AGENTS.md` du projet, acceptée une fois par la personne.
+- **Un lanceur** : fichier `atelier` posé dans le dossier de chaque application (rien hors du projet). Il ouvre `claude`, le ferme au repos quand une passation est prête, en rouvre un. Il retire les clés payantes de l'environnement, comme le pilote.
+- **Repli** : sans lanceur, le plugin affiche `/clear` ; si la session neuve ne reprend pas, elle le dit et un mot suffit.
+
+### Moments de passation
+
+1. Interview validée, avant la maquette.
+2. Maquette validée, avant le plan.
+3. Plan validé, avant la construction.
+4. Étape à essayer prête, avant de la présenter et de demander le verdict.
+5. Verdict donné, avant de construire la suite.
+6. Modification acceptée, avant de la construire.
+7. En pleine construction, entre deux tranches, quand la conversation est lourde.
+
+Jamais : au milieu d'une tranche, pendant qu'une question est posée, pendant qu'un agent travaille, ni quand la conversation est encore légère (dans ce cas l'étape suivante s'enchaîne dans la même session).
+
+### Réglages de départ (modifiables par projet, à remesurer pendant l'essai réel)
+
+- Changement d'étape : passation à partir de 60 000 jetons de conversation.
+- En construction : à partir de 150 000 jetons.
+- Pas de nouvelle passation sans progrès depuis la précédente ; après 3 passations sans progrès, le plugin arrête d'en faire et le dit ; le lanceur ne relance pas plus de 6 fois par heure.
+- Plancher mesuré d'une session neuve dans un projet appforge : 29 666 jetons.
+
+### Reprise au démarrage d'une session
+
+- Ouverte par le lanceur, ou juste après `/clear` : reprise seule.
+- Ouverte par `claude` ordinaire : reprise seule si la note a moins de 15 minutes, ou si la suite est seulement une question à poser ; sinon l'état est affiché et un mot suffit.
+- Session du pilote, sous-agent, conversation résumée ou reprise d'une ancienne conversation : pas de réveil.
+
+### Tranches (une à la fois, tests d'abord, un commit local par tranche, branche `passation`)
+
+Pour toutes : `npm test` vert et `npm run valider` réussi (la validation stricte ne signale rien d'autre que l'avertissement connu sur `bin`). Aucun test enregistré modifié ni supprimé.
+
+| N° | Tranche | Fini quand… (commande) | État |
+|---|---|---|---|
+| P0 | **Contrôle de validation** : `npm run valider`, qui lit `claude plugin validate . --strict --json`. | `npm run valider` réussit sur le plugin ; `npm test` prouve qu'il échoue dès qu'un autre avertissement ou une erreur apparaît. | à faire |
+| P1 | **La note de passation** : `scripts/lib/passation.mjs`, commande `appforge passation` (`point`, `lire`, `reprendre`, `etat`, `annuler`), mesure de la conversation, ligne dans le résumé d'état, trace `projet/journal/passations.jsonl`. | `npm test` : la note contient les quatre informations ; refus en cours de tranche ; seuils ; plafonds ; `reprendre` affiche la procédure de la bonne étape. | à faire |
+| P2 | **Décider et réveiller** : hook `Stop` (décision, marque de relance ou message `/clear`, enchaînement quand la conversation est légère), hook de démarrage à réveil. | `npm test` : cas « point sûr + conversation lourde », « tranche en cours », « question posée », « agent au travail », « pilote », « note trop vieille », « trois réveils » ; `npm run valider`. | à faire |
+| P3 | **Le lanceur** `atelier` : `scripts/atelier.mjs`, fichier `atelier` créé dans le projet. | `npm test` avec un faux `claude` : relance sur passation ; pas de relance quand la personne quitte ; plafond ; clés payantes retirées. | à faire |
+| P4 | **Le parcours enchaîné** : skills `creer`, `maquette`, `planifier`, `construire`, `modifier`, `reprendre`, `pilote`, `statut`, `aide` ; règle de reprise dans `templates/AGENTS.md` ; accord demandé une fois par projet. | `npm test` : chaque skill déclare son point de passation ; plus aucune fin d'étape ne demande de taper la commande suivante ; les six évaluations existantes réussissent toujours (`claude plugin eval . --no-publish`, consomme de l'usage). | à faire |
+| P5 | **Avec le reste** : pilote (sessions marquées, note écrite à ses arrêts), limite d'usage, compteurs de la boucle conservés d'une session à l'autre, plan verrouillé, garde-fichiers, évaluateur. | `npm test` : les tests existants du pilote passent sans modification ; nouveaux tests d'interaction. | à faire |
+| P6 | **Essai réel** dans un dossier neuf, par le lanceur : petit projet avec au moins un changement d'étape et une passation en pleine construction, sans geste de passation. Seuils abaissés pour ce petit projet (dit à l'utilisateur). Je joue la personne pour les réponses aux questions seulement. | `node tests/reel/preuve.mjs <dossier>` : pour chaque passation, note écrite avant la fin de l'ancienne session, session neuve différente, première commande = `appforge passation reprendre`, aucun message de la personne entre les deux. | à faire |
+| P7 | **Documents** : ARCHITECTURE, DECISIONS, CHANGELOG, README (« Ce qui reste à confirmer en vrai »), version 0.2.0 dans cette copie seulement. | `npm test`, `npm run valider`. | à faire |
+| P8 | **Retour dans l'original** : explication seulement. Le geste attend la fin de l'essai en cours, ou l'accord de l'utilisateur. | — | à faire |
+
+### Journal du chantier
+
+- 2026-12-05 — Lecture du plugin et du journal de l'essai ; recherche documentaire ; dix essais réels (`docs/recherche.md`, section 4) ; deux questions posées ; plan présenté.
+- 2026-12-06, 16 h 00 — Accord reçu (« oui »). Branche `passation` créée. Premier commit : recherche, questions et plan (documents seulement).
+
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**
 - Tranches terminées : **T0**, **T1**, **T2**, **T3**, **T4**, **T5**, **T6**, **T7**, **T8**, **T9**, **T10**, **T13**.

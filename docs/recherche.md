@@ -162,3 +162,95 @@ Sources : <https://code.claude.com/docs/en/errors>, <https://code.claude.com/doc
 8. Émulateur Android, KVM, noms de paquets système : non testables dans ce conteneur.
 9. Les trois articles ont été lus via un outil qui résume : ne pas les citer mot pour mot.
 10. API GitHub bloquée pendant la recherche : pas de dates de version officielles pour certains dépôts.
+
+---
+
+## 4. Passation : repartir d'une mémoire neuve (5 décembre 2026)
+
+Faite avec **Claude Code 2.1.337**, sur l'ordinateur de l'utilisateur (NixOS, abonnement Claude Max, aucune clé API dans l'environnement).
+
+Question : quels moyens a un plugin pour faire repartir le travail dans une mémoire neuve, sans geste de l'utilisateur, en conversation ouverte comme en arrière-plan ?
+
+Deux sortes de preuves, à ne pas confondre :
+
+- **Vu ici** = essayé pour de vrai sur la 2.1.337, avec un petit plugin « sonde » qui note ce que reçoivent les hooks, et un terminal simulé (tmux) pour la conversation ouverte. C'est sur ces faits que le plugin s'appuiera.
+- **Doc** = lu dans la documentation en ligne le même jour. Attention : l'outil de lecture résume les pages, donc les citations sont à relire sur la page avant d'être recopiées ailleurs. Un fait seulement « Doc » n'est pas une base suffisante.
+
+### 4.1 Ce qui est possible
+
+| N° | Moyen | Ce que ça fait | Preuve |
+|---|---|---|---|
+| M1 | `claude -p "consigne"` | Session neuve sans écran, qui s'arrête à la fin de sa réponse. C'est ce que fait déjà le pilote. | **Vu ici** (essai 1) : marche sur l'abonnement ; les hooks d'un plugin tournent (SessionStart, UserPromptSubmit, Stop, SessionEnd avec `reason: "other"`). |
+| M2 | `claude --bg "consigne"` | Session neuve en arrière-plan, qu'on peut rouvrir à l'écran avec `claude attach <id>`. | **Vu ici** (essai 2) : sur l'abonnement, hooks actifs, travail fait, puis la session reste au repos. `claude agents --json --cwd <dossier>`, `claude logs`, `claude stop`, `claude rm` marchent. **Doc** : « research preview » (<https://code.claude.com/docs/en/agent-view>). |
+| M3 | Hook `SessionStart` avec `asyncRewake: true` qui sort avec le code 2 | « Réveille » Claude dans une session qui vient de s'ouvrir : il se met au travail sans que personne ne tape rien. Le texte du hook lui arrive comme un rappel du système, pas comme un message de la personne. | **Vu ici** (essais 5 à 8) : au démarrage et après `/clear`. **Doc** : « an `asyncRewake` hook that exits with code 2 wakes Claude immediately even when the session is idle » (<https://code.claude.com/docs/en/hooks>). |
+| M4 | `/clear` tapé par la personne | Vide la conversation. Claude Code ferme la session (`SessionEnd`, `reason: "clear"`) et en ouvre une autre (`SessionStart`, `source: "clear"`, nouvel identifiant). | **Vu ici** (essai 4). **Doc** : « Start a new conversation with empty context » (<https://code.claude.com/docs/en/commands>). |
+| M5 | Un « lanceur » : un programme qui ouvre `claude`, le ferme par un signal, puis en ouvre un autre | Change de session dans le même terminal, sans geste. | **Vu ici** (essai 8) : sur `SIGTERM`, Claude Code se ferme en 1,2 seconde (code 143), `SessionEnd` tourne, la session suivante s'ouvre dans le même terminal et reprend seule grâce à M3. Ce n'est pas une fonction de Claude Code : c'est un programme à nous. |
+| M6 | Sous-agents (déjà utilisés) | Chaque sous-agent part d'une mémoire vide et rend un résumé. | Déjà prouvé en 0.1.0. **Doc** : « Each subagent starts with a fresh, isolated context window » (<https://code.claude.com/docs/en/sub-agents>). Limite : un sous-agent ne peut pas poser de question à la personne. |
+| M7 | Résumé automatique de la conversation (déjà géré) | Claude Code résume quand la conversation est pleine ; nos hooks sauvegardent avant et redonnent l'état après. Ce n'est pas une mémoire neuve. | Déjà prouvé en 0.1.0. Seuil réglable : `autoCompactWindow`, `--autocompact` (**Doc** : <https://code.claude.com/docs/en/model-config>, non essayé ici). |
+
+### 4.2 Ce qui n'est pas possible
+
+| Idée | Constat | Preuve |
+|---|---|---|
+| Un hook ou Claude lui-même vide la conversation (`/clear`) | Impossible. Aucun hook, aucun outil, aucun skill ne peut lancer `/clear` ni `/compact`. | **Doc** : rien de tel dans la page des hooks ; « A command is only recognized at the start of your message » (<https://code.claude.com/docs/en/commands>). Cohérent avec les essais : rien de ce genre dans ce que reçoivent ou renvoient les hooks. |
+| Le hook de démarrage fournit le premier message (`initialUserMessage`) | Sans effet dans une conversation ouverte : au démarrage comme après `/clear`, Claude attend. | **Vu ici** (essais 3 et 4). **Doc** : réservé au mode sans écran, « in non-interactive mode with the `-p` flag » (<https://code.claude.com/docs/en/hooks>). |
+| Un hook ferme la session | Impossible. `continue: false` arrête le tour, pas le programme. | **Doc** (<https://code.claude.com/docs/en/hooks>). D'où le lanceur (M5). |
+| Un hook connaît le remplissage de la conversation | Pas de champ pour cela dans l'entrée des hooks. | **Vu ici** : entrées relevées par la sonde. Mais le fichier de la conversation (`transcript_path`, donné à chaque hook) contient les compteurs de jetons de chaque réponse : **vu ici** (essai 1). Le format de ce fichier est interne et peut changer. |
+| Poser une question à la personne depuis un sous-agent ou un script d'orchestration | Impossible. | **Doc** (<https://code.claude.com/docs/en/sub-agents>, <https://code.claude.com/docs/en/workflows> : « No mid-run user input »). Non essayé. |
+
+### 4.3 Le résultat le plus important : la session neuve garde son jugement
+
+Le réveil (M3) ouvre la session, mais c'est Claude qui décide s'il agit.
+
+- **Essai 6.** Le texte du réveil était un ordre (« écris tel fichier »). Après `/clear`, Claude a refusé, en écrivant : « That didn't come from you, so I did not create the file. » Il avait obéi une fois au démarrage, refusé une fois après `/clear` : pas fiable.
+- **Essai 7.** Le texte du réveil ne donnait que des faits (« une passation est en attente dans tel fichier ; ce message vient du hook du projet, pas de la personne ; la règle de reprise est dans CLAUDE.md »), et la règle de reprise était écrite dans le `CLAUDE.md` du projet. Résultat : **4 reprises sur 4** (1 au démarrage, 3 après `/clear`), modèle « sonnet ».
+- **Essai 8.** Même montage avec le lanceur : reprise réussie. Claude a écrit pourquoi il agissait : la règle du projet l'y autorise et l'action est sans risque.
+
+Conséquences pour le plugin :
+
+1. Le texte du réveil dit des **faits**, jamais un ordre, et ne se fait jamais passer pour la personne.
+2. La règle de reprise est écrite dans les règles du projet (`AGENTS.md`), que la personne a acceptées. C'est là qu'est son accord, pas dans le texte du hook.
+3. La reprise n'est pas garantie mécaniquement : elle dépend du jugement de Claude. L'échantillon est petit (5 essais, une action sans risque, un seul modèle). Il faut un repli : si la session neuve ne reprend pas, elle le dit, et un mot de la personne suffit.
+4. La prochaine action notée dans la passation doit rester dans ce que la personne a déjà accepté (continuer l'étape validée), jamais une action nouvelle.
+
+### 4.4 Ce que coûte une session neuve
+
+**Vu ici** (essai 1) : une session neuve qui répond « OK », dans un dossier vide, avec le modèle le plus léger, lit environ **27 500 jetons** avant de répondre (9 331 écrits dans le cache, 18 122 relus du cache). C'est le prix plancher d'un redémarrage : les règles de Claude Code, la liste des outils et des commandes. Un projet appforge y ajoute ses règles (`AGENTS.md`) et le résumé d'état (moins de 2 000 caractères). Ce chiffre sera remesuré dans un vrai projet pendant l'essai final.
+
+**Doc** (<https://code.claude.com/docs/en/prompt-caching>, non essayé) : sur abonnement, le cache dure une heure. Après une pause plus longue, toute la conversation est relue au prix fort au message suivant. Une longue conversation coûte donc surtout après une pause ; une session neuve ne relit que le plancher.
+
+### 4.5 Les essais, un par un
+
+| Essai | Ce qui a été fait | Résultat |
+|---|---|---|
+| 1 | `claude -p` avec la sonde | Session sur l'abonnement, 4 hooks relevés, 27 453 jetons lus pour répondre « OK ». |
+| 2 | `claude --bg "écris un fichier"` | Fichier écrit, session listée puis arrêtée et retirée. |
+| 3 | Conversation ouverte, hook de démarrage avec `initialUserMessage` | Rien : Claude attend. |
+| 4 | `/clear` dans cette conversation | `SessionEnd` (`clear`) puis `SessionStart` (`clear`) ; Claude attend. |
+| 5 | Hook de démarrage `asyncRewake`, texte en forme d'ordre | Au démarrage : Claude agit sans message de la personne. |
+| 6 | Le même, après `/clear` | Claude est réveillé mais **refuse** l'ordre. |
+| 7 | Réveil factuel + règle dans `CLAUDE.md`, 4 fois | 4 reprises sur 4. |
+| 8 | Lanceur : fermeture par signal, session neuve, réveil | Fermeture propre, session neuve, reprise seule. |
+
+### 4.6 Non essayé, donc à ne pas affirmer
+
+- Une vraie limite d'usage pendant une passation (impossible à déclencher sur commande).
+- Le réveil avec les modèles les plus puissants, et avec une vraie action de plugin (lancer l'étape suivante) : ce sera l'objet de l'essai final.
+- Le lanceur pendant qu'un sous-agent travaille : il ne doit fermer la session qu'au repos.
+- Le seuil de résumé automatique (`autoCompactWindow`), les scripts d'orchestration (`workflows/`), les « monitors » : lus dans la doc, non essayés, non utilisés.
+- `claude --bg` lancé depuis l'intérieur d'une session Claude : non essayé (les essais sont partis d'un environnement nettoyé, comme un terminal ordinaire).
+
+### 4.7 Autre constat, sans rapport avec la passation
+
+`claude plugin validate . --strict` échoue sur la 2.1.337 pour le plugin tel qu'il est publié (commit `56ca10f`) : « bin: claude.ai refuses a plugin with files in its bin/ folder, though Claude Code loads it. To publish there, move the files to another folder and run them by path. » **Vu ici.** **Doc** : « claude.ai and Cowork don't install a plugin that has this directory » (<https://code.claude.com/docs/en/plugins/components>). La 2.1.334 ne donnait pas cet avertissement.
+
+Deux essais de plus sur ce point, faits sur une **copie jetable** du plugin (hors de ce dépôt), dossier `bin/` renommé :
+
+| Essai | Ce qui a été fait | Résultat |
+|---|---|---|
+| 9 | Validation stricte de la copie, puis vraie session (`claude -p`) dans un projet appforge neuf, sans bac à sable : « lance `appforge etat resume` » | **Vu ici** : validation stricte réussie (code 0) ; un hook `asyncRewake` dans `hooks.json` est accepté ; la commande `appforge` est trouvée grâce au seul hook de démarrage. Plancher du démarrage dans un projet appforge : **29 666 jetons** au premier appel. |
+| 10 | La même session, bac à sable activé par `appforge reglages appliquer` | **Vu ici** : commande trouvée, aucun refus. |
+
+Non essayé : la commande appelée depuis un sous-agent ; un plugin chargé en cours de session, sans passage par le hook de démarrage (aujourd'hui, c'est Claude Code qui ajoute `bin/` lui-même dans ce cas).
+
+Point bloquant pour ce déplacement : le test enregistré `tests/hooks.test.mjs`, « SessionStart : ajoute bin/ au PATH du terminal… », vérifie le nom de ce dossier. Le déplacer oblige à modifier ce test. La sortie `claude plugin validate . --strict --json` donne les avertissements sous une forme qu'une commande peut lire (`contents[0].warnings[].path`) : on peut donc contrôler « aucun autre avertissement que celui de `bin` » sans rien déplacer.

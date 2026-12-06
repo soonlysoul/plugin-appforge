@@ -33,3 +33,23 @@ Choix non critiques que j'ai faits seul pour ne pas t'interrompre. Tu peux les r
 ## Renvoyé sans trancher (à toi de décider)
 
 - **Q-23 — Bac à sable sur la machine de travail : réglé.** Tu as autorisé l'installation (« tu es autorisé à installer ce que tu veux », 2026-12-03). `bubblewrap` et `socat` sont installés ; les six évaluations tournent et réussissent.
+
+## Chantier « passation automatique » (décembre 2026)
+
+### Décidé par l'utilisateur
+
+- **Q-26 — Le lanceur.** Question posée le 5 décembre 2026 : construire ou non un lanceur. Réponse, mot pour mot : « Avec le lanceur ».
+- **Q-27 — L'avertissement sur `bin/`.** La validation stricte échoue depuis Claude Code 2.1.337 sur un seul avertissement, qui concerne le catalogue de claude.ai. Réponse du 5 décembre 2026, mot pour mot : « 1 » (option 1) : on ne déplace pas le dossier, aucun test enregistré n'est modifié, et le critère devient « la validation stricte ne signale rien d'autre que cet avertissement connu », contrôlé par `npm run valider`.
+
+### À valider (choix pris, à confirmer avec l'accord sur le plan)
+
+- **Q-28 — Où vit le lanceur.** Un fichier `atelier` dans le dossier de chaque application ; on l'ouvre par `./atelier` depuis ce dossier. Raison : rien n'est installé hors du projet. J'avais annoncé « un raccourci à installer une fois » : ce n'est plus nécessaire.
+- **Q-29 — Comment la session neuve reprend.** Par un réveil factuel (un hook de démarrage) et une règle écrite dans `AGENTS.md` du projet. Le réveil ne donne jamais d'ordre et ne se fait jamais passer pour la personne. Raison : à l'essai, Claude a refusé un texte en forme d'ordre et a repris 5 fois sur 5 avec des faits et une règle de projet. Coût si faux : la session attend un mot (« continue »).
+- **Q-30 — Accord une fois par projet.** Le plugin explique en deux phrases qu'il changera de session seul, et écrit la règle dans le projet seulement après un « oui ». En cas de refus, il se comporte comme avant.
+- **Q-31 — L'étape suivante démarre seule après un accord explicite.** Après « oui » à l'interview, à la maquette, au plan, à un verdict ou à une modification, la suite s'enchaîne sans commande à taper ; le message de validation le dit avant. Les commandes lourdes restent impossibles à déclencher par une phrase anodine (D-30) : la reprise passe par une commande du plugin qui vérifie qu'une note de passation existe.
+- **Q-32 — Seuils.** Passation à partir de 60 000 jetons au changement d'étape, 150 000 en construction. Réglables par projet, à remesurer pendant l'essai réel.
+- **Q-33 — Sans lanceur et sans personne devant l'écran**, la construction ne s'arrête jamais pour demander `/clear` : elle continue, et propose `/clear` au prochain arrêt naturel.
+- **Q-34 — Reprise au démarrage.** Toujours par le lanceur ou après `/clear`. Par `claude` ordinaire : seulement si la note a moins de 15 minutes, ou si la suite est une question. Raison : ne pas lancer des heures de construction parce que quelqu'un a ouvert Claude pour autre chose.
+- **Q-35 — `claude --bg` non retenu.** Il marche (essai 2), mais c'est un aperçu de recherche et il n'apporte rien de plus que le pilote.
+- **Q-36 — Branche `passation`** dans cette copie, un commit local par tranche, aucun envoi.
+- **Q-37 — Essai réel.** Seuils abaissés pour forcer une passation en pleine construction sur un petit projet ; je joue la personne pour répondre aux questions, jamais pour un geste de passation.
