@@ -5,7 +5,7 @@
 // de passation dans les fichiers du projet, et on rend à la session neuve la procédure à suivre.
 // Jamais au milieu d'une tranche. La prochaine action est calculée depuis l'état du projet : elle
 // reste donc toujours dans le parcours que la personne a déjà accepté.
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ecrireEtat, ecrireJson, horodatage, journal, lireEtat, lireJson, maintenant, RACINE_PLUGIN } from './projet.mjs';
 import { situation } from './etat.mjs';
@@ -16,6 +16,8 @@ export const SEUILS = { etape: 60_000, construction: 150_000 };
 export const MOTIFS = ['etape', 'construction', 'jalon', 'verdict', 'modification'];
 /** Une note en attente ne réveille pas une session neuve plus de trois fois. */
 export const MAX_REVEILS = 3;
+/** Plafond contre l'emballement : pas plus de six passations (ni de relances du lanceur) par heure. */
+export const MAX_PAR_HEURE = 6;
 /** Sans lanceur ni /clear, une note ne fait repartir seule une session que si elle est récente. */
 export const FRAICHEUR_MINUTES = 15;
 
@@ -157,7 +159,7 @@ export function seuilPour(etat, motif) {
  *  enchainer  → (autres motifs) on reste dans cette session et l'étape suivante démarre
  *  passation  → note écrite, session neuve ; mode « lanceur » (rien à faire) ou « clear » (/clear à taper)
  */
-export function decider({ etat, taches, motif, jetons, atelier = false, pilote = false }) {
+export function decider({ etat, taches, motif, jetons, atelier = false, pilote = false, recentes = 0 }) {
   if (!MOTIFS.includes(motif)) throw new Error(`Motif de passation inconnu : ${motif} (attendu : ${MOTIFS.join(', ')}).`);
   const construction = motif === 'construction';
   const leger = construction ? 'continuer' : 'enchainer';
@@ -174,6 +176,7 @@ export function decider({ etat, taches, motif, jetons, atelier = false, pilote =
   const seuil = seuilPour(etat, motif);
   if (jetons == null) return { action: leger, seuil, raison: 'taille de la conversation indisponible' };
   if (jetons < seuil) return { action: leger, seuil, raison: 'conversation encore légère' };
+  if (recentes >= MAX_PAR_HEURE) return { action: leger, seuil, raison: `déjà ${MAX_PAR_HEURE} passations en une heure : on n'en fait pas d'autre pour l'instant` };
   if (p.note?.signature && p.note.statut !== 'en_attente' && p.note.signature === signature(etat, taches)) return { action: leger, seuil, raison: 'rien n\'a avancé depuis la dernière passation' };
   if (construction && !atelier) return { action: 'continuer', seuil, raison: "conversation lourde, mais Claude n'a pas été ouvert par le lanceur : la construction ne s'arrête pas pour cela" };
   return { action: 'passation', mode: atelier ? 'lanceur' : 'clear', seuil, raison: 'conversation lourde' };
@@ -252,6 +255,73 @@ export function tracer(racine, evenement, donnees = {}) {
   }
 }
 
+/** Nombre de notes de passation écrites depuis une heure, d'après la trace. */
+export function notesRecentes(racine, instant = Date.now()) {
+  try {
+    return readFileSync(join(racine, 'projet', 'journal', 'passations.jsonl'), 'utf8')
+      .split('\n')
+      .filter((l) => l.includes('"note"'))
+      .map((l) => {
+        try {
+          return JSON.parse(l);
+        } catch {
+          return null;
+        }
+      })
+      .filter((x) => x?.evenement === 'note' && instant - Date.parse(x.quand) < 3_600_000).length;
+  } catch {
+    return 0;
+  }
+}
+
+// ---------- Le fichier « atelier » du projet ----------
+
+const pourSh = (t) => String(t).replace(/(["$`\\])/g, '\\$1');
+
+/** Le contenu du fichier ./atelier : un petit script qui lance le lanceur du plugin pour ce dossier. */
+export function contenuAtelier() {
+  return `#!/bin/sh
+# Lanceur appforge. Ouvre Claude Code dans ce dossier. Quand le plugin a noté où on en est et que
+# la session est au repos, il la ferme et en ouvre une neuve, qui reprend toute seule.
+# Fichier créé et tenu à jour par le plugin appforge : ne le modifie pas (le chemin ci-dessous
+# change à chaque mise à jour du plugin). Il est propre à cet ordinateur : il ne va pas dans git.
+NODE="${pourSh(process.execPath)}"
+[ -x "$NODE" ] || NODE=node
+exec "$NODE" "${pourSh(join(RACINE_PLUGIN, 'scripts', 'atelier.mjs'))}" "$(cd "$(dirname "$0")" && pwd)" "$@"
+`;
+}
+
+/** Crée ou remet à jour ./atelier dans le projet (sans rien installer hors du dossier). */
+export function installerAtelier(racine) {
+  const chemin = join(racine, 'atelier');
+  const voulu = contenuAtelier();
+  let change = false;
+  if (!existsSync(chemin) || readFileSync(chemin, 'utf8') !== voulu) {
+    writeFileSync(chemin, voulu);
+    change = true;
+  }
+  try {
+    chmodSync(chemin, 0o755);
+  } catch {
+    /* déjà exécutable, ou système de fichiers sans droits */
+  }
+  // Hors de l'historique, sans toucher au .gitignore du projet (qui vient plus tard, du modèle complet).
+  try {
+    const git = join(racine, '.git');
+    if (existsSync(git) && statSync(git).isDirectory()) {
+      const exclu = join(git, 'info', 'exclude');
+      const actuel = existsSync(exclu) ? readFileSync(exclu, 'utf8') : '';
+      if (!/^\/atelier$/m.test(actuel)) {
+        mkdirSync(dirname(exclu), { recursive: true });
+        appendFileSync(exclu, `${actuel && !actuel.endsWith('\n') ? '\n' : ''}/atelier\n`);
+      }
+    }
+  } catch {
+    /* sans importance : le modèle de .gitignore l'exclut aussi */
+  }
+  return { chemin, change };
+}
+
 /** La prochaine action, d'après l'état du projet (jamais d'après ce que dit la conversation). */
 export function prochaineAction(s) {
   switch (s.etat.etape) {
@@ -286,7 +356,7 @@ export function point(racine, { motif, fait, question = null }, env = process.en
   const ctx = contexte(racine, env);
   const s = situation(racine);
   const jetons = ctx.pilote ? null : mesurer(ctx.transcript);
-  const d = decider({ etat: s.etat, taches: s.taches, motif, jetons, atelier: ctx.atelier, pilote: ctx.pilote });
+  const d = decider({ etat: s.etat, taches: s.taches, motif, jetons, atelier: ctx.atelier, pilote: ctx.pilote, recentes: notesRecentes(racine) });
   if (d.action === 'refus') throw new Error(`Refusé : ${d.raison}.`);
   const taille = ligneTaille(jetons, d.seuil);
   const etat = s.etat;
@@ -434,6 +504,7 @@ export function enregistrerAccord(racine, oui, env = process.env) {
   const etat = lireEtat(racine);
   etat.passation = { ...(etat.passation || {}), accord: oui, accord_le: maintenant() };
   ecrireEtat(racine, etat);
+  if (oui) installerAtelier(racine);
   journal(racine, oui ? 'Changement de session automatique : accepté par la personne.' : 'Changement de session automatique : refusé par la personne (les étapes sont proposées, pas enchaînées).');
   tracer(racine, 'accord', { session: contexte(racine, env).session, accord: oui });
 }

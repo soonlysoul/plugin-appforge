@@ -76,7 +76,17 @@ try {
       if (!['oui', 'non'].includes(libres[0])) echouer('Usage : appforge passation accord oui | non', 2);
       const oui = libres[0] === 'oui';
       enregistrerAccord(racine, oui);
-      console.log(oui ? 'Accord enregistré : les étapes s\'enchaînent seules, et la session change d\'elle-même aux moments sûrs.' : 'Refus enregistré : rien ne change, chaque étape est proposée et c\'est la personne qui la lance.');
+      console.log(
+        oui
+          ? [
+              'Accord enregistré : les étapes s\'enchaînent seules, et la session change d\'elle-même aux moments sûrs.',
+              'Le lanceur est prêt : le fichier ./atelier a été créé dans le dossier du projet.',
+              contexte(racine).atelier
+                ? 'Claude est déjà ouvert par le lanceur : il n\'y a rien à dire de plus à la personne, tout se fera sans geste de sa part.'
+                : 'Dis à la personne, en deux phrases simples : la prochaine fois, elle ouvre Claude depuis ce dossier avec la commande ./atelier, et tout se fera sans geste de sa part ; dans la conversation en cours, quand il faudra repartir d\'une mémoire neuve, tu lui afficheras une seule commande courte à taper, /clear.',
+            ].join('\n')
+          : 'Refus enregistré : rien ne change, chaque étape est proposée et c\'est la personne qui la lance.',
+      );
       break;
     }
     case 'annuler': {

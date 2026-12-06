@@ -25,5 +25,6 @@ playwright-report/
 
 # Fichiers de travail d'appforge
 projet/journal/
+/atelier
 projet/maquette/captures/
 .claude/settings.local.json
