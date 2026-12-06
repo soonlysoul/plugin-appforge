@@ -254,3 +254,18 @@ Deux essais de plus sur ce point, faits sur une **copie jetable** du plugin (hor
 Non essayé : la commande appelée depuis un sous-agent ; un plugin chargé en cours de session, sans passage par le hook de démarrage (aujourd'hui, c'est Claude Code qui ajoute `bin/` lui-même dans ce cas).
 
 Point bloquant pour ce déplacement : le test enregistré `tests/hooks.test.mjs`, « SessionStart : ajoute bin/ au PATH du terminal… », vérifie le nom de ce dossier. Le déplacer oblige à modifier ce test. La sortie `claude plugin validate . --strict --json` donne les avertissements sous une forme qu'une commande peut lire (`contents[0].warnings[].path`) : on peut donc contrôler « aucun autre avertissement que celui de `bin` » sans rien déplacer.
+
+### 4.8 Essais faits pendant la construction (6 décembre 2026, Claude Code 2.1.337)
+
+| Essai | Ce qui a été fait | Résultat (**vu ici**) |
+|---|---|---|
+| 11 | Session sans écran (`claude -p`, modèle léger) lancée avec une variable `APPFORGE_ATELIER=1`, et un plugin sonde qui note ce que voient les hooks | Les hooks voient `CLAUDE_CODE_ENTRYPOINT=sdk-cli`, la variable `APPFORGE_ATELIER=1` héritée du programme parent, et `CLAUDE_CODE_SESSION_ID` égal à l'identifiant de session reçu en entrée. Entrée du hook de démarrage : `cwd`, `hook_event_name`, `session_id`, `source`, `transcript_path`. |
+| 12 | La même chose en session ordinaire, avec écran | Les hooks voient `CLAUDE_CODE_ENTRYPOINT=cli`. On distingue donc une session ordinaire d'une session sans écran. |
+| 13 | Dans cette session ordinaire, une commande de terminal lancée par Claude affiche ses variables | La commande voit `APPFORGE_ATELIER=1`, `CLAUDE_CODE_ENTRYPOINT=cli` et `CLAUDE_CODE_SESSION_ID` (le même identifiant que celui des hooks). Le hook de démarrage ne s'est pas déclenché pour un sous-agent : seul `SubagentStop` porte un `agent_id`. |
+
+À savoir aussi (vu à l'essai 11) : en session sans écran, une commande autorisée par une règle `Bash(echo *)` mais contenant une variable (`$NOM`) est refusée avant exécution : « A variable in this command can't be checked before it runs ». Les commandes que le plugin fait lancer ne contiennent donc pas de variable : `appforge passation` lit lui-même l'identifiant de session dans son environnement.
+
+Ce que le plugin en tire :
+- le réveil ne se déclenche jamais dans une session sans écran (valeur `sdk…`), ni dans une session du pilote (variable `APPFORGE_PILOTE=1`) ;
+- le lanceur se signale par `APPFORGE_ATELIER=1`, que voient les hooks comme les commandes ;
+- la taille de la conversation se lit dans le fichier d'enregistrement dont le hook de démarrage note le chemin (`projet/journal/session.json`). Forme vue : une ligne par message, type `assistant`, champ `message.usage` (`input_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens`, `output_tokens`), `isSidechain` à faux pour la conversation principale.

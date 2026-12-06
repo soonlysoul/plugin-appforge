@@ -7,7 +7,7 @@
 // reste donc toujours dans le parcours que la personne a déjà accepté.
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ecrireEtat, horodatage, journal, lireEtat, lireJson, maintenant, RACINE_PLUGIN } from './projet.mjs';
+import { ecrireEtat, ecrireJson, horodatage, journal, lireEtat, lireJson, maintenant, RACINE_PLUGIN } from './projet.mjs';
 import { situation } from './etat.mjs';
 import { signatureAvancement, MAX_ESSAIS } from './taches.mjs';
 
@@ -87,6 +87,26 @@ export function lireSession(racine) {
   }
 }
 
+/** Note la session qui démarre (appelé par le hook de démarrage). Sans identifiant de session, ne note rien. */
+export function noterSession(racine, entree = {}, env = process.env) {
+  if (!entree.session_id) return;
+  const fiche = {
+    session_id: entree.session_id,
+    transcript_path: entree.transcript_path || null,
+    source: entree.source || null,
+    quand: maintenant(),
+    atelier: env.APPFORGE_ATELIER === '1',
+    pilote: env.APPFORGE_PILOTE === '1',
+    entree: env.CLAUDE_CODE_ENTRYPOINT || null,
+  };
+  try {
+    ecrireJson(cheminSession(racine), fiche);
+  } catch {
+    /* sans importance : la taille de la conversation sera « indisponible » */
+  }
+  tracer(racine, 'debut_session', { session: fiche.session_id, source: fiche.source, atelier: fiche.atelier, pilote: fiche.pilote });
+}
+
 /** Contexte de la commande : quelle session, ouverte comment, et où est son enregistrement. */
 export function contexte(racine, env = process.env) {
   const notee = lireSession(racine);
@@ -157,6 +177,66 @@ export function decider({ etat, taches, motif, jetons, atelier = false, pilote =
   if (p.note?.signature && p.note.statut !== 'en_attente' && p.note.signature === signature(etat, taches)) return { action: leger, seuil, raison: 'rien n\'a avancé depuis la dernière passation' };
   if (construction && !atelier) return { action: 'continuer', seuil, raison: "conversation lourde, mais Claude n'a pas été ouvert par le lanceur : la construction ne s'arrête pas pour cela" };
   return { action: 'passation', mode: atelier ? 'lanceur' : 'clear', seuil, raison: 'conversation lourde' };
+}
+
+// ---------- Réveil de la session neuve, relance par le lanceur ----------
+
+/** La marque que le hook de fin de tour pose pour le lanceur : « la session est au repos, tu peux la remplacer ». */
+export const cheminRelance = (racine) => join(racine, 'projet', 'journal', 'relance.json');
+
+/**
+ * Faut-il réveiller la session qui démarre ? Décision pure. Renvoie { reveiller, raison }.
+ * Après /clear ou par le lanceur : toujours. Claude ouvert normalement : seulement si la note est
+ * récente, ou si la suite est une question à poser (sinon, on ne lance pas un long travail parce
+ * que quelqu'un a ouvert Claude pour autre chose).
+ */
+export function doitReveiller({ etat, entree = {}, env = process.env, maintenant: instant = Date.now() }) {
+  const non = (raison) => ({ reveiller: false, raison });
+  const p = etat?.passation;
+  const note = p?.note;
+  if (note?.statut !== 'en_attente') return non('aucune passation en attente');
+  if (p.accord !== true) return non("pas d'accord de la personne pour le changement de session automatique");
+  if (entree.agent_id) return non('sous-agent');
+  if (env.APPFORGE_PILOTE === '1') return non('session du pilote automatique');
+  if (String(env.CLAUDE_CODE_ENTRYPOINT || '').startsWith('sdk')) return non('session sans écran (claude -p)');
+  if (!['startup', 'clear'].includes(entree.source)) return non(`démarrage de type « ${entree.source} »`);
+  if ((note.reveils || 0) >= MAX_REVEILS) return non(`déjà ${MAX_REVEILS} réveils pour cette note`);
+  if (entree.source === 'clear') return { reveiller: true, raison: 'conversation vidée par /clear' };
+  if (env.APPFORGE_ATELIER === '1') return { reveiller: true, raison: 'session ouverte par le lanceur' };
+  if (note.question || note.motif === 'jalon') return { reveiller: true, raison: 'la suite est une question à poser à la personne' };
+  const minutes = (instant - Date.parse(note.ecrite_le)) / 60_000;
+  if (minutes <= FRAICHEUR_MINUTES) return { reveiller: true, raison: 'note récente' };
+  return non(`note trop vieille (plus de ${FRAICHEUR_MINUTES} minutes) pour repartir sans la personne`);
+}
+
+/**
+ * Le texte du réveil : des faits, jamais un ordre, et jamais déguisé en message de la personne.
+ * La règle qui dit quoi faire est dans les règles du projet (AGENTS.md), que la personne a acceptées.
+ */
+export function texteReveil(note, source) {
+  const origine = source === 'clear' ? 'conversation vidée' : 'nouvelle session';
+  return [
+    `État du projet appforge (${origine}) : une passation est en attente.`,
+    `La session précédente l'a écrite dans les fichiers du projet le ${horodatage(new Date(note.ecrite_le))}, à un point sûr (${NOMS_MOTIF[note.motif] || note.motif}).`,
+    'Ce message vient du hook de démarrage du plugin appforge, pas de la personne.',
+    'La règle de reprise du projet est dans AGENTS.md, rubrique « Passation ».',
+    'La procédure de reprise s\'affiche avec la commande : appforge passation reprendre',
+  ].join(' ');
+}
+
+/**
+ * Le lanceur peut-il remplacer cette session ? Décision pure, prise à la fin d'un tour.
+ * Oui seulement si : une note attend, elle est destinée au lanceur, c'est cette session qui l'a écrite,
+ * aucun agent ne travaille encore, et aucune tranche n'est en cours.
+ */
+export function doitRelancer({ etat, taches, entree = {}, env = process.env }) {
+  const note = etat?.passation?.note;
+  if (note?.statut !== 'en_attente' || note.mode !== 'lanceur') return false;
+  if (env.APPFORGE_ATELIER !== '1' || env.APPFORGE_PILOTE === '1') return false;
+  if (note.session_avant && entree.session_id && note.session_avant !== entree.session_id) return false;
+  if ((entree.background_tasks || []).some((t) => !t.status || t.status === 'running')) return false;
+  if ((taches?.tranches || []).some((t) => t.statut === 'en_cours')) return false;
+  return true;
 }
 
 // ---------- Écritures ----------

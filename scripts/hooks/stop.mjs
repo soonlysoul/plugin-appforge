@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// Stop : tant qu'une boucle de construction est active pour CETTE session et qu'il reste une tranche
+// Stop : (1) passation — pose la marque de relance pour le lanceur quand une note attend et que la session
+// est au repos ; (2) tant qu'une boucle de construction est active pour CETTE session et qu'il reste une tranche
 // faisable, relance Claude au lieu de le laisser s'arrêter. Dans tous les autres cas, laisse s'arrêter.
 // Protections : boucle liée à la session, nombre maximum de relances, arrêt si rien ne progresse,
 // et à la moindre anomalie on laisse s'arrêter (jamais de boucle infinie).
 import { executer } from './commun.mjs';
-import { ecrireEtat, journal, lireEtat, lireTaches } from '../lib/projet.mjs';
+import { ecrireEtat, ecrireJson, journal, lireEtat, lireTaches, maintenant } from '../lib/projet.mjs';
+import { cheminRelance, doitRelancer, tracer } from '../lib/passation.mjs';
 import { integre, signatureAvancement, suivante, MAX_ESSAIS } from '../lib/taches.mjs';
 
 /** Décision pure, pour les tests. Renvoie { relancer, raison, boucle } (boucle = nouvel état à enregistrer). */
@@ -35,6 +37,18 @@ export function decider(boucle, taches, sessionId) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   executer((entree, racine) => {
     const etat = lireEtat(racine);
+    // Passation d'abord : si cette session a écrit une note de passation, elle doit s'arrêter pour
+    // laisser la place à une session neuve. On ne relance donc pas la boucle. Et si Claude a été
+    // ouvert par le lanceur, on lui dit que la session est au repos : il la fermera et en ouvrira une.
+    const note = etat.passation?.note;
+    if (note?.statut === 'en_attente') {
+      if (doitRelancer({ etat, taches: lireTaches(racine), entree })) {
+        ecrireJson(cheminRelance(racine), { session_id: entree.session_id || null, quand: maintenant() });
+        tracer(racine, 'relance', { session: entree.session_id || null });
+        return;
+      }
+      if (!note.session_avant || !entree.session_id || note.session_avant === entree.session_id) return;
+    }
     if (!etat.boucle?.active) return;
     // Un agent (développeur, évaluateur) travaille encore en arrière-plan : ce n'est pas un arrêt,
     // seulement une pause. Claude sera rappelé quand l'agent aura fini ; ne rien compter, ne rien relancer.
