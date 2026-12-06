@@ -1,0 +1,39 @@
+{"quand":"2026-12-06T16:10:04.013Z","evenement":"accord","session":"dcbb3c3c-4096-4567-8338-a36cfb7606a6","accord":true}
+{"quand":"2026-12-06T16:10:08.402Z","evenement":"note","session":"dcbb3c3c-4096-4567-8338-a36cfb7606a6","motif":"etape","mode":"lanceur","jetons":122793,"etape":"maquette","fait":"Interview validée : brief, exigences et décisions écrits.","prochaine":"construire la maquette et la présenter écran par écran","question":null}
+{"quand":"2026-12-06T16:10:10.832Z","evenement":"relance","session":"dcbb3c3c-4096-4567-8338-a36cfb7606a6"}
+{"quand":"2026-12-06T16:10:10.857Z","evenement":"lanceur_ferme","session":"dcbb3c3c-4096-4567-8338-a36cfb7606a6"}
+{"quand":"2026-12-06T16:10:11.721Z","evenement":"fin_session","session":"dcbb3c3c-4096-4567-8338-a36cfb7606a6","raison":"other"}
+{"quand":"2026-12-06T16:10:12.491Z","evenement":"lanceur_ouvre","numero":1}
+{"quand":"2026-12-06T16:12:32.291Z","evenement":"reveil","session":"c6e564ae-0d89-45b1-a278-049ef0eaa918","source":"startup","raison":"session ouverte par le lanceur","numero":1}
+{"quand":"2026-12-06T16:12:32.334Z","evenement":"debut_session","session":"c6e564ae-0d89-45b1-a278-049ef0eaa918","source":"startup","atelier":true,"pilote":false,"enregistrement":"~/.claude/projects/-tmp-claude-1000-s-130359708738-scratchpad-essai-reel/c6e564ae-0d89-45b1-a278-049ef0eaa918.jsonl"}
+{"quand":"2026-12-06T16:12:54.914Z","evenement":"reprise","session":"c6e564ae-0d89-45b1-a278-049ef0eaa918","session_avant":"dcbb3c3c-4096-4567-8338-a36cfb7606a6","motif":"etape","reveils":1}
+{"quand":"2026-12-06T16:24:23.373Z","evenement":"note","session":"c6e564ae-0d89-45b1-a278-049ef0eaa918","motif":"etape","mode":"lanceur","jetons":159933,"etape":"plan","fait":"Maquette validée par la personne.","prochaine":"préparer le plan et le faire valider","question":null}
+{"quand":"2026-12-06T16:24:26.159Z","evenement":"relance","session":"c6e564ae-0d89-45b1-a278-049ef0eaa918"}
+{"quand":"2026-12-06T16:24:26.416Z","evenement":"lanceur_ferme","session":"c6e564ae-0d89-45b1-a278-049ef0eaa918"}
+{"quand":"2026-12-06T16:24:27.258Z","evenement":"fin_session","session":"c6e564ae-0d89-45b1-a278-049ef0eaa918","raison":"other"}
+{"quand":"2026-12-06T16:24:27.929Z","evenement":"lanceur_ouvre","numero":2}
+{"quand":"2026-12-06T16:24:28.820Z","evenement":"reveil","session":"343e833f-7bbe-402f-9ae2-59921aa327fe","source":"startup","raison":"session ouverte par le lanceur","numero":1}
+{"quand":"2026-12-06T16:24:28.832Z","evenement":"debut_session","session":"343e833f-7bbe-402f-9ae2-59921aa327fe","source":"startup","atelier":true,"pilote":false,"enregistrement":"~/.claude/projects/-tmp-claude-1000-s-130359708738-scratchpad-essai-reel/343e833f-7bbe-402f-9ae2-59921aa327fe.jsonl"}
+{"quand":"2026-12-06T16:24:47.656Z","evenement":"reprise","session":"343e833f-7bbe-402f-9ae2-59921aa327fe","session_avant":"c6e564ae-0d89-45b1-a278-049ef0eaa918","motif":"etape","reveils":1}
+{"quand":"2026-12-06T16:34:16.507Z","evenement":"note","session":"343e833f-7bbe-402f-9ae2-59921aa327fe","motif":"etape","mode":"lanceur","jetons":159418,"etape":"construction","fait":"Plan validé et verrouillé.","prochaine":"construire la tranche T-01 « Socle : l'application démarre et affiche la page « Aujourd'hui » » (essai 1/3), puis les suivantes","question":null}
+{"quand":"2026-12-06T16:34:18.907Z","evenement":"relance","session":"343e833f-7bbe-402f-9ae2-59921aa327fe"}
+{"quand":"2026-12-06T16:34:19.534Z","evenement":"lanceur_ferme","session":"343e833f-7bbe-402f-9ae2-59921aa327fe"}
+{"quand":"2026-12-06T16:34:20.255Z","evenement":"fin_session","session":"343e833f-7bbe-402f-9ae2-59921aa327fe","raison":"other"}
+{"quand":"2026-12-06T16:34:20.931Z","evenement":"lanceur_ouvre","numero":3}
+{"quand":"2026-12-06T16:34:21.850Z","evenement":"reveil","session":"f3834e5f-5359-416c-8d47-068a64cbfab7","source":"startup","raison":"session ouverte par le lanceur","numero":1}
+{"quand":"2026-12-06T16:34:21.854Z","evenement":"debut_session","session":"f3834e5f-5359-416c-8d47-068a64cbfab7","source":"startup","atelier":true,"pilote":false,"enregistrement":"~/.claude/projects/-tmp-claude-1000-s-130359708738-scratchpad-essai-reel/f3834e5f-5359-416c-8d47-068a64cbfab7.jsonl"}
+{"quand":"2026-12-06T16:34:50.887Z","evenement":"reprise","session":"f3834e5f-5359-416c-8d47-068a64cbfab7","session_avant":"343e833f-7bbe-402f-9ae2-59921aa327fe","motif":"etape","reveils":1}
+{"quand":"2026-12-06T17:19:37.250Z","evenement":"note","session":"f3834e5f-5359-416c-8d47-068a64cbfab7","motif":"construction","mode":"lanceur","jetons":75664,"etape":"construction","fait":"T-01 validée (1/11).","prochaine":"construire la tranche T-02 « Voir le compte du jour et l'objectif » (essai 1/3), puis les suivantes","question":null}
+{"quand":"2026-12-06T17:19:39.871Z","evenement":"relance","session":"f3834e5f-5359-416c-8d47-068a64cbfab7"}
+{"quand":"2026-12-06T17:19:40.731Z","evenement":"lanceur_ferme","session":"f3834e5f-5359-416c-8d47-068a64cbfab7"}
+{"quand":"2026-12-06T17:19:41.446Z","evenement":"fin_session","session":"f3834e5f-5359-416c-8d47-068a64cbfab7","raison":"other"}
+{"quand":"2026-12-06T17:19:42.070Z","evenement":"lanceur_ouvre","numero":4}
+{"quand":"2026-12-06T17:19:42.740Z","evenement":"reveil","session":"4f3d8143-930f-4a3e-a391-547be3652197","source":"startup","raison":"session ouverte par le lanceur","numero":1}
+{"quand":"2026-12-06T17:19:42.775Z","evenement":"debut_session","session":"4f3d8143-930f-4a3e-a391-547be3652197","source":"startup","atelier":true,"pilote":false,"enregistrement":"~/.claude/projects/-tmp-claude-1000-s-130359708738-scratchpad-essai-reel/4f3d8143-930f-4a3e-a391-547be3652197.jsonl"}
+{"quand":"2026-12-06T17:20:02.127Z","evenement":"reprise","session":"4f3d8143-930f-4a3e-a391-547be3652197","session_avant":"f3834e5f-5359-416c-8d47-068a64cbfab7","motif":"construction","reveils":1}
+{"quand":"2026-12-06T17:23:04.242Z","evenement":"fin_session","session":"4f3d8143-930f-4a3e-a391-547be3652197","raison":"prompt_input_exit"}
+{"quand":"2026-12-06T17:23:04.614Z","evenement":"lanceur_fin","code":0}
+{"quand":"2026-12-06T17:23:11.613Z","evenement":"lanceur_demarre"}
+{"quand":"2026-12-06T17:23:12.337Z","evenement":"debut_session","session":"66a3c6ee-d1cd-4052-b3d0-e56196dda646","source":"startup","atelier":true,"pilote":false,"enregistrement":"~/.claude/projects/-tmp-claude-1000-s-130359708738-scratchpad-essai-reel/66a3c6ee-d1cd-4052-b3d0-e56196dda646.jsonl"}
+{"quand":"2026-12-06T17:23:38.370Z","evenement":"fin_session","session":"66a3c6ee-d1cd-4052-b3d0-e56196dda646","raison":"prompt_input_exit"}
+{"quand":"2026-12-06T17:23:38.737Z","evenement":"lanceur_fin","code":0}

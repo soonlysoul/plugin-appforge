@@ -9,11 +9,12 @@
 //   4. aucun message de la personne entre le démarrage de la session neuve et cette commande ;
 //   5. une longue attente entre la réouverture par le lanceur et le démarrage de la session est comptée comme
 //      un geste : Claude Code attendait une réponse (sa question « dossier de confiance »).
-// Usage : node tests/reel/preuve.mjs <dossier du projet> [--etape 1] [--construction 1] [--sans-geste]
+// Usage : node tests/reel/preuve.mjs <dossier du projet | fichier de trace> [--etape 1] [--construction 1] [--sans-geste]
 //   --etape N / --construction N : nombre minimum de passations réussies de chaque sorte
 //   --sans-geste : échoue aussi si une passation a demandé /clear
 // Sortie : un compte rendu lisible ; code 0 si tout est prouvé, 1 sinon.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const lireJsonl = (f) =>
@@ -166,12 +167,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const i = args.indexOf(`--${nom}`);
     return i >= 0 ? Number(args[i + 1]) : defaut;
   };
-  const f = dossier && join(dossier, 'projet', 'journal', 'passations.jsonl');
+  // Un dossier de projet, ou directement un fichier de trace gardé à part.
+  const f = dossier && (existsSync(dossier) && statSync(dossier).isFile() ? dossier : join(dossier, 'projet', 'journal', 'passations.jsonl'));
   if (!f || !existsSync(f)) {
     console.error('Usage : node tests/reel/preuve.mjs <dossier du projet> [--etape 1] [--construction 1] [--sans-geste]\nAucune trace de passation trouvée.');
     process.exit(1);
   }
-  const passations = analyser(lireJsonl(f), (chemin) => (existsSync(chemin) ? lireJsonl(chemin) : null));
+  const ici = (chemin) => String(chemin).replace(/^~(?=\/)/, homedir()); // une trace gardée peut écrire « ~ » pour le dossier personnel
+  const passations = analyser(lireJsonl(f), (chemin) => (existsSync(ici(chemin)) ? lireJsonl(ici(chemin)) : null));
   console.log(compteRendu(passations));
   const ok = passations.filter((p) => p.ok);
   const nEtape = ok.filter((p) => p.motif !== 'construction').length;

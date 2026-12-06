@@ -45,12 +45,16 @@ appforge passation reprendre
 
 La commande affiche où on en est, la question en attente s'il y en a une, et la procédure à suivre. Elle ne marche que si une note de passation existe : une phrase anodine ne lance donc jamais une étape lourde.
 
+Elle contrôle elle-même l'accord de la personne, la note et l'état du projet : rien à vérifier à la main avant de la lancer. Si le projet a changé depuis la note, elle ne lance rien et le dit. Relancée dans la même conversation, elle réaffiche la même chose sans rien changer.
+
+Après un `/clear` tapé par la personne, on ne lui redemande pas si elle veut reprendre : ce `/clear` est son geste pour continuer.
+
 ## Garde-fous
 
 - Jamais au milieu d'une tranche, ni pendant qu'un agent travaille.
-- Pas de passation tant que la conversation est légère (seuils : `appforge passation mesure`).
+- Pas de passation tant que la conversation est légère (seuils : `appforge passation mesure`). Sans réglage du projet, le seuil s'adapte au poids de la session à son démarrage : il faut un vrai travail depuis le démarrage pour changer de conversation.
 - Pas de nouvelle passation si rien n'a avancé depuis la précédente ; six par heure au plus ; trois réveils au plus pour une même note.
 - Sans lanceur, une construction en cours ne s'arrête jamais pour demander `/clear`.
 - Le pilote automatique n'est pas concerné : il ouvre déjà une session neuve par tranche.
 
-Autres commandes : `appforge passation lire` (la note en clair), `etat` (tout l'état), `annuler` (abandonner la note en attente).
+Autres commandes : `appforge passation lire` (la note en clair et les contrôles, sans rien modifier), `mesure` (taille de la conversation et seuils), `etat` (tout l'état), `annuler` (abandonner la note en attente).

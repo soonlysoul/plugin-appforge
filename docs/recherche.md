@@ -269,3 +269,26 @@ Ce que le plugin en tire :
 - le réveil ne se déclenche jamais dans une session sans écran (valeur `sdk…`), ni dans une session du pilote (variable `APPFORGE_PILOTE=1`) ;
 - le lanceur se signale par `APPFORGE_ATELIER=1`, que voient les hooks comme les commandes ;
 - la taille de la conversation se lit dans le fichier d'enregistrement dont le hook de démarrage note le chemin (`projet/journal/session.json`). Forme vue : une ligne par message, type `assistant`, champ `message.usage` (`input_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens`, `output_tokens`), `isSidechain` à faux pour la conversation principale.
+
+### 4.9 Le grand essai (6 décembre 2026, Claude Code 2.1.337, modèle du poste : Fable 5.2, effort « xhigh »)
+
+Compte rendu complet et preuve : `docs/essais/passation-2026-12-06.md`. Tout ce qui suit a été **vu ici**.
+
+| Essai | Ce qui a été fait | Résultat (**vu ici**) |
+|---|---|---|
+| 14 | Répétition avec un modèle léger, bac à sable allumé, vrais hooks du plugin, Claude ouvert par le lanceur | Passation complète en 40 secondes : note, fermeture par le lanceur, session neuve, reprise. La session neuve a d'abord vérifié les fichiers à la main, et a coupé la réponse de la commande de reprise. |
+| 15 | Petit projet réel dans un dossier neuf, par le lanceur : interview, maquette, plan, première tranche | Quatre passations prouvées : trois à un changement d'étape, une entre deux tranches. Trois sans aucun geste. Les compteurs de la boucle de construction sont restés (« relance 0/10 »). |
+| 16 | À la première réouverture par le lanceur dans ce dossier | Claude Code demande « Yes, I trust this folder ». Le choix par défaut est « No, exit ». La réponse est gardée dans `~/.claude.json` (`projects[dossier].hasTrustDialogAccepted`). La question n'est pas revenue quand `.claude/settings.json` a changé au moment du plan. |
+| 17 | Mesure de la taille des conversations | Session neuve à sa première réponse : 41 910 jetons. Une fois la procédure de reprise lue : 61 262. Fin de l'interview : 122 793. Fin de la maquette : 159 933. Fin du plan : 159 418. |
+| 18 | Dossier tout neuf : la première conversation commence avant que le projet existe | Le hook de démarrage ne note alors aucun enregistrement. Le fichier se retrouve par l'identifiant de session, sous `~/.claude/projects/<dossier>/<session>.jsonl`. |
+| 19 | Construction dans le mode de permission réglé par le plan (« accept edits », bac à sable) | Claude Code demande une permission pour des commandes de l'assistant développeur qu'il ne peut pas vérifier d'avance (variable dans la commande, accolade avec guillemet). Chaque session neuve revient à ce mode. |
+| 20 | Dossier rouvert avec `./atelier --permission-mode auto` | Claude s'ouvre en mode automatique : le lanceur transmet ses options. Sans passation en attente, rien ne démarre seul. Quitter Claude arrête le lanceur (code 0). |
+| 21 | Sans lanceur, modèle léger : point de passation, puis `/clear` tapé par la personne | Avec l'ancien texte de réveil, une fois : la session neuve se réveille mais demande « voulez-vous que je reprenne ? ». Avec le texte qui rappelle que la personne vient de taper `/clear` : reprise seule, neuf secondes après. |
+| 22 | La même chose avec le modèle du poste | Reprise seule, seize secondes après le `/clear`, après sept lectures de fichiers. |
+| 23 | Commande `point` lancée dès la toute première réponse d'une session | La taille de la conversation n'est pas encore lisible dans l'enregistrement : la commande répond d'enchaîner, sans passation. |
+
+Ce que le plugin en tire :
+- la commande de reprise fait les contrôles elle-même et se relance sans dégât ; `appforge passation lire` montre la note sans rien changer ;
+- le seuil s'adapte au poids de la session à son démarrage (D-45) ;
+- le plugin affiche le geste « dossier de confiance », il n'y répond pas (D-51) ;
+- la preuve admet les lectures que la session neuve fait d'elle-même, et compte la question de confiance comme un geste.

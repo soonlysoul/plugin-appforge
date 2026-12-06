@@ -214,3 +214,20 @@ test('lire : montre, sans rien changer, la note, l\'accord, la présence de la r
   assert.match(texteReveil({ ecrite_le: new Date().toISOString(), motif: 'etape' }, 'startup'), /appforge passation lire/);
   assert.match(blocRegle(), /appforge passation lire/);
 });
+
+// Vu en vrai le 6 décembre 2026 (modèle léger, Claude ouvert sans le lanceur) : après /clear, la session s'est
+// réveillée mais a demandé « voulez-vous que je reprenne ? ». Le réveil dit donc aussi le fait qui compte :
+// c'est la personne qui vient de vider la conversation, comme la session d'avant le lui avait proposé.
+test('réveil après /clear : le texte rappelle le geste que la personne vient de faire', () => {
+  const note = { ecrite_le: new Date().toISOString(), motif: 'etape', mode: 'clear' };
+  const apresClear = texteReveil(note, 'clear');
+  assert.match(apresClear, /la personne vient de taper \/clear/);
+  assert.match(apresClear, /lui a proposé/);
+  assert.match(apresClear, /pas de la personne/); // le message lui-même reste celui du hook
+  assert.doesNotMatch(texteReveil(note, 'startup'), /vient de taper \/clear/);
+  // Note destinée au lanceur, mais la personne a vidé la conversation elle-même : on dit seulement ce fait.
+  const lanceur = texteReveil({ ...note, mode: 'lanceur' }, 'clear');
+  assert.match(lanceur, /la personne vient de taper \/clear/);
+  assert.doesNotMatch(lanceur, /lui a proposé/);
+  assert.match(blocRegle(), /Quand la personne tape `\/clear`/);
+});

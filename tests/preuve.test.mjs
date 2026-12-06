@@ -127,3 +127,15 @@ test('preuve : une longue attente entre la réouverture par le lanceur et le dé
   assert.match(p.geste, /confiance/);
   assert.equal(analyser(traceLanceur(), () => [reveil, outil('appforge passation reprendre')])[0].geste, 'aucun');
 });
+
+test('preuve : la commande accepte aussi le fichier de trace lui-même (trace gardée à part d\'un essai)', () => {
+  const script = join(PLUGIN, 'tests', 'reel', 'preuve.mjs');
+  const rep = dossierTemp();
+  const b = join(rep, 'B.jsonl');
+  writeFileSync(b, [reveil, outil('appforge passation lire'), resultat, outil('appforge passation reprendre'), resultat].map((l) => JSON.stringify(l)).join('\n') + '\n');
+  const fichier = join(rep, 'essai.trace.jsonl');
+  writeFileSync(fichier, traceLanceur('etape').map((e) => JSON.stringify(e.enregistrement && e.session === 'B' ? { ...e, enregistrement: b } : e)).join('\n') + '\n');
+  const r = lancer(rep, process.execPath, [script, fichier, '--construction', '0']);
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.match(r.out, /1 passation\(s\), 1 prouvée\(s\)/);
+});

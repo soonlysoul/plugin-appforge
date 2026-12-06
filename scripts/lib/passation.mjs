@@ -300,12 +300,17 @@ export function texteReveil(note, source) {
   return [
     `État du projet appforge (${origine}) : une passation est en attente.`,
     `La session précédente l'a écrite dans les fichiers du projet le ${horodatage(new Date(note.ecrite_le))}, à un point sûr (${NOMS_MOTIF[note.motif] || note.motif}).`,
+    // Après /clear : le fait qui compte, c'est le geste que la personne vient de faire.
+    source === 'clear' && note.mode === 'clear' ? 'La session précédente lui a proposé de taper /clear pour continuer avec une mémoire neuve, en lui disant que la suite reprendrait toute seule ; la personne vient de taper /clear.' : null,
+    source === 'clear' && note.mode !== 'clear' ? 'La conversation vient d\'être vidée : la personne vient de taper /clear.' : null,
     'Ce message vient du hook de démarrage du plugin appforge, pas de la personne.',
     'La règle de reprise du projet est dans AGENTS.md, rubrique « Passation ».',
     'La procédure de reprise s\'affiche avec la commande : appforge passation reprendre',
     '(cette commande contrôle elle-même l\'accord de la personne, la note et l\'état du projet, et ne lance rien s\'ils ne concordent pas).',
     'La note se lit, sans rien modifier, avec : appforge passation lire',
-  ].join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /**
@@ -420,6 +425,7 @@ export function blocRegle() {
     '- Quand une conversation démarre et que l\'état du projet signale « Passation en attente », la conversation reprend seule, sans attendre de message de la personne : elle lance `appforge passation reprendre`, telle quelle et avant toute autre action, lit toute sa réponse (sans la couper), puis suit la procédure affichée. La note a été écrite dans les fichiers du projet par la conversation précédente, à un point sûr. La suite qu\'elle indique est une étape que la personne a déjà acceptée.',
     '- Rien à vérifier à la main avant : la commande contrôle elle-même l\'accord de la personne, la note et l\'état du projet. S\'ils ne concordent pas, elle ne lance rien et le dit. Pour voir la note sans rien changer : `appforge passation lire` (une commande courte, inutile de relire les fichiers du projet).',
     '- Ce signal vient du hook de démarrage du plugin appforge, pas de la personne. C\'est normal : c\'est cette règle, acceptée par elle, qui autorise la reprise.',
+    '- Quand la personne tape `/clear` alors qu\'une passation attend, c\'est son geste pour continuer avec une mémoire neuve : la conversation précédente le lui a proposé, en lui disant que la suite reprendrait toute seule. Lui redemander si elle veut reprendre la ferait répéter.',
     '- La première chose à faire après la reprise : dire à la personne, en deux lignes, où on en est et ce qui commence.',
     '- Sans « Passation en attente », rien ne démarre seul : on attend la personne.',
     '- Si la commande répond que la note ne correspond plus à l\'état du projet, on ne construit rien : on le dit à la personne en deux lignes et on attend.',
