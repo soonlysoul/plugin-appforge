@@ -37,6 +37,8 @@ flowchart TD
 
 Dernière grande question posée à l'utilisateur : la validation du plan. Ensuite Claude ne s'arrête qu'aux jalons, aux blocages réels et aux limites d'usage.
 
+Depuis la version 0.2.0, les étapes s'enchaînent sans commande à taper, et la session change d'elle-même aux moments sûrs : voir §8 « Passation ».
+
 ## 3. Composants
 
 ### 3.1 Skills (= commandes)
@@ -81,10 +83,12 @@ Tous sortent immédiatement et sans rien faire si le dossier n'est pas un projet
 
 | Événement | Script | Effet |
 |---|---|---|
-| `SessionStart` (startup, resume, clear, compact) | `session-start.mjs` | Injecte un résumé factuel de l'état : étape, tranche en cours, prochaine action, blocages (< 2 000 caractères). |
+| `SessionStart` (startup, resume, clear, compact) | `session-start.mjs` | Injecte un résumé factuel de l'état : étape, tranche en cours, prochaine action, blocages (< 2 000 caractères). Note la session en cours (`projet/journal/session.json`). Si la passation est acceptée : remet en place `./atelier` et la rubrique « Passation » d'`AGENTS.md`. |
 | `PreCompact` | `pre-compact.mjs` | Écrit un point de sauvegarde dans `PROGRESSION.md` et demande au résumé de garder la tranche en cours. |
-| `Stop` | `stop.mjs` | Si une boucle de construction est active pour cette session : relance tant qu'il reste une tranche faisable et qu'il n'y a ni jalon ni blocage. Sinon laisse s'arrêter. |
-| `StopFailure` | `stop-failure.mjs` | Note l'erreur (dont limite d'usage) dans le journal. |
+| `Stop` | `stop.mjs` | Si une note de passation écrite par cette session attend et que la session est au repos : pose la marque de relance pour le lanceur, et ne relance rien. Sinon, si une boucle de construction est active pour cette session : relance tant qu'il reste une tranche faisable et qu'il n'y a ni jalon ni blocage. Sinon laisse s'arrêter. |
+| `StopFailure` | `stop-failure.mjs` | Note l'erreur (dont limite d'usage) dans le journal. Si une limite d'usage coupe une construction et que la personne a accepté la passation : écrit une note de passation, pour reprendre sans commande. |
+| `SessionStart` (startup, clear) | `reveil.mjs` (`asyncRewake`) | Si une note de passation attend : réveille la session neuve avec un texte factuel (code de sortie 2). Jamais dans une session sans écran, une session du pilote ou un sous-agent ; trois réveils au plus par note. |
+| `SessionEnd` | `session-end.mjs` | Trace la fin de la session (sert à la preuve : la note est écrite avant). |
 | `PreToolUse` (Edit, Write) | `garde-fichiers.mjs` | Refuse l'écriture directe de `projet/taches.json` (plan verrouillé) et de `.env`. |
 
 Protections anti-boucle du hook `Stop` : boucle liée à l'identifiant de session ; compteur d'itérations avec maximum (10 par défaut) ; arrêt si aucune tranche n'a changé de statut depuis 2 relances ; en cas d'anomalie, on laisse s'arrêter. Le plafond intégré de Claude Code (8 relances de suite) reste en dernier filet.
@@ -106,6 +110,8 @@ Protections anti-boucle du hook `Stop` : boucle liée à l'identifiant de sessio
 | `pilote.sh` | Pilote automatique (voir §5). |
 | `limite.mjs` | Analyse la sortie de `claude -p` : limite atteinte ? heure de réinitialisation ? |
 | `telegram.sh` | Envoie un message court si un bot est configuré. |
+| `passation.mjs` + `lib/passation.mjs` | `point` (déclare un point sûr, mesure la conversation, décide, écrit la note), `reprendre` (contrôle la note, affiche la procédure de l'étape qui suit), `lire`, `mesure`, `accord`, `annuler`. |
+| `atelier.mjs` | Le lanceur : ouvre Claude dans le terminal, le ferme et le rouvre quand une passation est prête (voir §8). |
 
 ### 3.5 Modèles (`templates/`)
 
@@ -144,6 +150,10 @@ projet/
   evaluations/T-NN.md      rapport de l'évaluateur + captures
   evaluations/T-NN.mutants.json   erreurs volontaires rejouées pour vérifier les tests
   journal/pilote.log       journal du pilote automatique
+  journal/passations.jsonl trace des passations (notes, relances, réveils, reprises, débuts et fins de session)
+  journal/session.json     la session en cours, notée par le hook de démarrage
+  journal/relance.json     marque posée quand une passation est prête ; le lanceur l'efface en relançant
+atelier                    le lanceur (créé après l'accord, hors git) : « ./atelier » ouvre Claude
 docs/comprendre/           comment-marche-mon-app, parcours, lexique, ou-modifier-quoi,
                            faq, lancer-l-app, graphe.html, graphe.json
 src/features/<nom>/        code par fonctionnalité + feature.json (nom, écrans, données)
@@ -188,3 +198,48 @@ docs/      README.md   LICENSE (MIT)   CHANGELOG.md
 ## 7. Portabilité
 
 Linux + CLI : tout. macOS : tout sauf Telegram non testé et bac à sable différent (Seatbelt, géré par Claude Code). Windows : skills, hooks et scripts Node fonctionnent ; `pilote.sh` et `serveur.sh` demandent WSL, signalé par `verifier-environnement`.
+
+## 8. Passation : changer de session aux bons moments (0.2.0)
+
+Une conversation longue coûte cher : à chaque tour, Claude relit tout ce qui précède. Le plugin écrit donc l'état dans les fichiers du projet, puis repart d'une session neuve, sans que la personne tape une commande. Recherche et essais : `docs/recherche.md` §4. Décisions : D-40 à D-52.
+
+```mermaid
+flowchart TD
+    P["Point sûr déclaré par une étape<br/>appforge passation point"] --> D{"Décision"}
+    D -->|"conversation légère"| E["Enchaîner ici"]
+    D -->|"accord jamais demandé"| Q["Question d'accord<br/>une fois par projet"]
+    D -->|"conversation lourde"| N["Note écrite<br/>etat.json + PROGRESSION.md"]
+    N --> R{"Fin du tour :<br/>session au repos ?"}
+    R -->|"ouverte par ./atelier"| L["Le lanceur ferme Claude<br/>et en rouvre un"]
+    R -->|"ouverte par claude"| C["Une commande affichée : /clear"]
+    L --> W["Hook de démarrage :<br/>réveil factuel"]
+    C --> W
+    W --> V["La session neuve lance<br/>appforge passation reprendre"]
+    V --> S["Procédure de l'étape qui suit"]
+```
+
+**Les points sûrs.** Sept moments, tous déclarés par les skills : fin de l'interview, fin de la maquette, plan verrouillé (motif `etape`) ; tranche validée (`construction`) ; étape à essayer prête (`jalon`) ; verdict de la personne (`verdict`) ; modification acceptée (`modification`). Jamais au milieu d'une tranche (la commande refuse), ni pendant une question (la note porte la question, et c'est la session neuve qui la pose).
+
+**La décision** (`decider`, fonction pure). Dans l'ordre : session du pilote → rien ; tranche en cours → refus ; accord refusé → proposer la suite comme avant ; accord jamais demandé → le demander ; taille inconnue ou sous le seuil → enchaîner ; six passations dans l'heure → enchaîner ; aucun progrès depuis la dernière note → enchaîner ; construction sans lanceur → continuer (une construction sans surveillance ne s'arrête jamais pour attendre un `/clear`) ; sinon passation.
+
+**Les seuils.** La taille de la conversation se lit dans son enregistrement (dernière réponse principale : jetons relus plus jetons écrits). Seuils de départ : 60 000 au changement d'étape, 150 000 en construction. Sans réglage du projet, le seuil est le plus grand de deux nombres : ce seuil de départ, et le poids de la session à sa première réponse plus une marge (60 000 ou 100 000). Mesuré le 6 décembre 2026 avec Fable 5.2 : 42 000 jetons à la première réponse, donc 102 000 et 150 000. Un réglage du projet (`passation.seuils` dans `etat.json`) prime, tel quel.
+
+**La note.** `etat.json`, clé `passation.note` : statut, motif, étape, ce qui vient d'être fait, prochaine action, question en attente, session d'avant, taille, empreinte de l'avancement. Une ligne lisible dans `projet/PROGRESSION.md`. Une trace dans `projet/journal/passations.jsonl`.
+
+**Le lanceur** (`./atelier`, c'est-à-dire `scripts/atelier.mjs`). Aucun programme ne peut vider la conversation de Claude Code de l'intérieur. Le lanceur fait le tour par l'extérieur : il ouvre `claude`, surveille la marque de relance, ferme la session proprement et en ouvre une neuve. Il retire les clés payantes de l'environnement, plafonne à six relances par heure, ne relance pas quand la personne quitte, et s'arrête si la session neuve plante tout de suite.
+
+**Le réveil.** Un hook de démarrage avec `asyncRewake` sort en code 2 : la session neuve se met au travail sans message de la personne. Son texte est un constat (« une passation est en attente… ce message vient du hook, pas de la personne »), jamais un ordre déguisé en message de la personne. Ce qui autorise la reprise, c'est une règle écrite dans `AGENTS.md` du projet (rubrique « Passation », posée par le plugin après l'accord, retirée si la personne refuse).
+
+**La reprise.** `appforge passation reprendre` contrôle elle-même que l'accord est donné et que la note décrit encore le projet (sinon elle abandonne la note et ne lance rien), marque la note « reprise », puis affiche la procédure de l'étape qui suit : le texte du skill, pas son lancement. Les commandes lourdes restent donc impossibles à déclencher par une phrase anodine (D-30).
+
+**Avec le reste.**
+- Pilote : ses sessions portent `APPFORGE_PILOTE=1`, ne sont jamais réveillées et ne déclarent pas de passation. À son démarrage il abandonne une note en attente ; quand il s'arrête pour attendre la personne, il en laisse une.
+- Boucle de construction : après une passation, `appforge etat boucle demarrer` la reprend sans remettre ses compteurs à zéro.
+- Limite d'usage : une note est écrite quand elle coupe une construction.
+- Plan verrouillé : un plan modifié à la main bloque la passation ; la reprise le signale.
+- Retour en arrière (`annuler`) : la note en attente est abandonnée.
+- Garde-fichiers et évaluateur : inchangés ; l'évaluateur ne peut pas écrire de note.
+
+**Ce que le plugin ne fait pas à la place de la personne.** La première fois que Claude se rouvre dans un dossier, Claude Code demande s'il peut faire confiance au dossier. Le plugin affiche le geste, mais ne répond pas.
+
+**Preuve.** `node tests/reel/preuve.mjs <dossier du projet>` lit la trace et les enregistrements des sessions, et vérifie chaque passation : note écrite avant la fin de l'ancienne session, session neuve différente, reprise lancée d'elle-même, aucun message de la personne entre les deux, rien d'autre que des lectures avant la reprise.
