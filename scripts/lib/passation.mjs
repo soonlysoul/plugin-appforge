@@ -108,7 +108,7 @@ export function noterSession(racine, entree = {}, env = process.env) {
   } catch {
     /* sans importance : la taille de la conversation sera « indisponible » */
   }
-  tracer(racine, 'debut_session', { session: fiche.session_id, source: fiche.source, atelier: fiche.atelier, pilote: fiche.pilote });
+  tracer(racine, 'debut_session', { session: fiche.session_id, source: fiche.source, atelier: fiche.atelier, pilote: fiche.pilote, enregistrement: fiche.transcript_path });
 }
 
 /** Contexte de la commande : quelle session, ouverte comment, et où est son enregistrement. */
@@ -529,7 +529,7 @@ export function ecrireNote(racine, { motif, fait, question = null, mode = 'clear
   delete p.point;
   ecrireEtat(racine, etat);
   journal(racine, `Passation (${NOMS_MOTIF[motif] || motif}) — étape : ${NOMS_ETAPE[etat.etape] || etat.etape}. Vient d'être fait : ${fait} Prochaine action : ${p.note.prochaine}. Question en attente : ${question || 'aucune'}.${jetons != null ? ` (${nombre(jetons)} jetons de conversation.)` : ''}`);
-  tracer(racine, 'note', { session, motif, mode, jetons, etape: etat.etape });
+  tracer(racine, 'note', { session, motif, mode, jetons, etape: etat.etape, fait, prochaine: p.note.prochaine, question: question || null });
   return p.note;
 }
 
