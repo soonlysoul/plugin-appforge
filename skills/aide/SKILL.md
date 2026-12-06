@@ -54,3 +54,5 @@ Pour que ce changement se fasse sans aucun geste, ouvre Claude depuis le dossier
 ```
 
 Sans le lanceur, je t'affiche une seule commande courte à taper le moment venu : `/clear`.
+
+La première fois que Claude se rouvre dans le dossier, Claude Code te demande s'il peut lui faire confiance : choisis « Yes, I trust this folder ». Je ne réponds jamais à cette question à ta place. Elle n'est posée qu'une fois par dossier.

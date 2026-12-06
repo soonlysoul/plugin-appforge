@@ -81,6 +81,28 @@ Puis, dans un dossier vide : `/plugin-appforge:verifier-environnement`, et `/plu
 
 Notifications sur téléphone (optionnel) : `/plugin-appforge:pilote telegram` explique comment brancher un bot Telegram. La clé reste dans un fichier de ton ordinateur (`~/.config/appforge/telegram.env`) ; elle n'est jamais demandée dans la conversation.
 
+## Les étapes s'enchaînent, et la session change toute seule
+
+Une conversation longue coûte cher : à chaque tour, Claude relit tout ce qui précède. Le plugin sait donc repartir d'une conversation neuve, sans rien perdre.
+
+- Après ton « oui » à la fin de l'interview, de la maquette ou du plan, la suite démarre toute seule. La question te prévient, et tu peux dire que tu t'arrêtes là.
+- Aux moments sûrs, si la conversation est devenue lourde, le plugin écrit où on en est dans les fichiers du projet, puis repart d'une session neuve qui reprend seule. Jamais au milieu d'un morceau de travail, ni pendant une question.
+- La première fois, il te demande ton accord. Si tu refuses, rien ne change : chaque étape t'est proposée et c'est toi qui la lances.
+- Après ton accord, un fichier `atelier` apparaît dans le dossier du projet. Ouvre Claude avec lui, et tout se fait sans geste de ta part :
+
+```
+./atelier
+```
+
+- Si tu ouvres Claude autrement, le plugin t'affiche une seule commande courte à taper quand il faut repartir d'une mémoire neuve : `/clear`.
+- Pour que la construction ne te demande pas de permission en route, tu peux ouvrir en mode automatique :
+
+```
+./atelier --permission-mode auto
+```
+
+Deux choses à savoir. La première fois que Claude se rouvre dans un dossier, Claude Code te demande s'il peut lui faire confiance : choisis « Yes, I trust this folder ». Le plugin ne répond pas à ta place. Et le lanceur ne peut exister qu'après ton accord : dans un projet tout neuf, ouvert avec `claude`, le tout premier changement de session passe donc par `/clear`.
+
 ## Consommation : le bon modèle au bon moment
 
 Chaque session reçoit un modèle et un niveau de réflexion adaptés : léger pour un petit morceau, fort pour un gros morceau, pour le contrôle et après un échec. Trois profils, choisis au moment du plan et modifiables ensuite : `appforge routeur profil econome`, `equilibre` (par défaut) ou `qualite`. `appforge routeur` affiche la table en vigueur.
@@ -92,6 +114,8 @@ Chaque session reçoit un modèle et un niveau de réflexion adaptés : léger p
 - Sous Windows, le pilote et le serveur de maquette sont prévus pour WSL.
 - La détection des limites d'usage repose sur des messages de Claude Code qui peuvent changer ; en cas de doute, le pilote attend 30 minutes et réessaie.
 - La publication dans les magasins d'applications demande des comptes payants au nom de la personne : le plugin guide, il ne le fait pas à sa place.
+- Le changement de session automatique repose sur des comportements de Claude Code vus avec la version 2.1.337 (réveil par un hook de démarrage, forme des enregistrements de conversation). S'ils changent, le plugin retombe sur le fonctionnement d'avant : la suite est proposée, et c'est toi qui la lances.
+- Après le plan, le projet est réglé en mode « accept edits » avec bac à sable. Claude Code demande encore une permission pour certaines commandes qu'il ne peut pas vérifier d'avance, et chaque session neuve revient à ce mode. Pour l'éviter : `./atelier --permission-mode auto`.
 
 ## Ce qui reste à confirmer en vrai
 
@@ -103,13 +127,23 @@ Ces parties sont couvertes par des tests automatiques ou par simulation, mais pa
 - **Les notifications Telegram avec un vrai bot.** Elles ont été testées avec un faux serveur.
 - **`/plugin-appforge:annuler` et `/plugin-appforge:publier`.** Tests automatiques seulement.
 
+Pour le changement de session automatique (0.2.0), un essai réel a eu lieu le 6 décembre 2026 : quatre passations prouvées par le lanceur, trois à un changement d'étape et une en pleine construction, plus le cas sans lanceur avec `/clear` (`docs/essais/passation-2026-12-06.md`). Restent à confirmer en vrai :
+
+- **La passation à une étape à essayer, quand une question t'attend.** Tests automatiques seulement.
+- **La reprise après une vraie limite d'usage en pleine construction.** Tests automatiques seulement.
+- **Le pilote automatique suivi d'une reprise toute seule à l'ouverture de Claude.** Tests automatiques seulement.
+- **Une longue construction avec les seuils de départ.** L'essai a utilisé des seuils baissés exprès, pour voir une passation après chaque morceau.
+- **Le mode de permission par défaut de Claude Code.** L'essai a tourné en mode automatique, puis dans le mode réglé par le plan.
+- **macOS et Windows.** Le lanceur n'a été essayé que sous Linux.
+
 Si l'un de ces points se passe mal chez toi, c'est une information précieuse : ouvre un ticket sur le dépôt.
 
 ## Pour les curieux et les contributeurs
 
 - `docs/ARCHITECTURE.md` et `docs/DECISIONS.md` : comment le plugin est construit et pourquoi.
 - `skills/` (les 15 commandes), `agents/` (analyste, développeur, développeur-renfort, évaluateur, rédacteur), `hooks/`, `scripts/` (outils en Node, sans dépendance), `templates/` (fichiers copiés dans les projets), `references/` (fiches lues à la demande).
-- Tests des scripts : `npm test`. Validation du plugin : `claude plugin validate . --strict`. Évaluations : `claude plugin eval .`.
+- Tests des scripts : `npm test`. Validation du plugin : `npm run valider` (la validation stricte `claude plugin validate . --strict` signale un avertissement connu sur `bin/`, et rien d'autre). Évaluations : `claude plugin eval . --no-publish` (sans `--no-publish`, le rapport est envoyé sur claude.ai).
+- Preuve d'un essai réel de passation : `node tests/reel/preuve.mjs <dossier du projet>`.
 
 ## Licence
 

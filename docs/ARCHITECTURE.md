@@ -1,6 +1,6 @@
 # Architecture du plugin `appforge`
 
-Version visée : 0.1.0. S'appuie sur `docs/recherche.md` (faits vérifiés) et `docs/DECISIONS.md` (raisons).
+Version visée : 0.2.0 (la passation, §8, s'ajoute à la 0.1.0). S'appuie sur `docs/recherche.md` (faits vérifiés) et `docs/DECISIONS.md` (raisons).
 
 ## 1. Idée générale
 
@@ -228,7 +228,7 @@ flowchart TD
 
 **Le lanceur** (`./atelier`, c'est-à-dire `scripts/atelier.mjs`). Aucun programme ne peut vider la conversation de Claude Code de l'intérieur. Le lanceur fait le tour par l'extérieur : il ouvre `claude`, surveille la marque de relance, ferme la session proprement et en ouvre une neuve. Il retire les clés payantes de l'environnement, plafonne à six relances par heure, ne relance pas quand la personne quitte, et s'arrête si la session neuve plante tout de suite.
 
-**Le réveil.** Un hook de démarrage avec `asyncRewake` sort en code 2 : la session neuve se met au travail sans message de la personne. Son texte est un constat (« une passation est en attente… ce message vient du hook, pas de la personne »), jamais un ordre déguisé en message de la personne. Ce qui autorise la reprise, c'est une règle écrite dans `AGENTS.md` du projet (rubrique « Passation », posée par le plugin après l'accord, retirée si la personne refuse).
+**Le réveil.** Un hook de démarrage avec `asyncRewake` sort en code 2 : la session neuve se met au travail sans message de la personne. Son texte est un constat (« une passation est en attente… ce message vient du hook, pas de la personne »), jamais un ordre déguisé en message de la personne. Ce qui autorise la reprise, c'est une règle écrite dans `AGENTS.md` du projet (rubrique « Passation », posée par le plugin après l'accord, retirée si la personne refuse). Après un `/clear`, le texte ajoute un fait : c'est la personne qui vient de vider la conversation, comme la session d'avant le lui avait proposé. Sans ce fait, une session neuve a demandé « voulez-vous que je reprenne ? » (vu à l'essai du 6 décembre 2026).
 
 **La reprise.** `appforge passation reprendre` contrôle elle-même que l'accord est donné et que la note décrit encore le projet (sinon elle abandonne la note et ne lance rien), marque la note « reprise », puis affiche la procédure de l'étape qui suit : le texte du skill, pas son lancement. Les commandes lourdes restent donc impossibles à déclencher par une phrase anodine (D-30).
 
