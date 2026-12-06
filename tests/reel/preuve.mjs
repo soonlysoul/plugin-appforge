@@ -4,8 +4,11 @@
 // chaque passation :
 //   1. la note a été écrite AVANT la fin de l'ancienne session ;
 //   2. la session qui reprend est une AUTRE session ;
-//   3. la première commande de la session neuve est « appforge passation reprendre » ;
-//   4. aucun message de la personne entre le démarrage de la session neuve et cette commande.
+//   3. la session neuve lance « appforge passation reprendre » d'elle-même ; avant cela, elle n'a fait que
+//      lire (vérifier que la règle et la note existent dans les fichiers), rien d'autre ;
+//   4. aucun message de la personne entre le démarrage de la session neuve et cette commande ;
+//   5. une longue attente entre la réouverture par le lanceur et le démarrage de la session est comptée comme
+//      un geste : Claude Code attendait une réponse (sa question « dossier de confiance »).
 // Usage : node tests/reel/preuve.mjs <dossier du projet> [--etape 1] [--construction 1] [--sans-geste]
 //   --etape N / --construction N : nombre minimum de passations réussies de chaque sorte
 //   --sans-geste : échoue aussi si une passation a demandé /clear
@@ -25,9 +28,22 @@ const lireJsonl = (f) =>
     })
     .filter(Boolean);
 
-/** Ce qu'une session a fait en premier, d'après son enregistrement. */
+const LECTURE = /^(pwd|ls|cat|echo|head|tail|wc|stat|file|grep|find|true|test|\[|for|do|done|then|fi|if|appforge (etat (resume|lire|situation)|passation (lire|etat|mesure)|doc)|git (status|log|diff|show))(\s|$)/;
+
+/** Une commande de terminal qui ne fait que lire ? Tout ce qui n'est pas reconnu est compté comme autre chose. */
+export function lectureSeule(commande) {
+  const sansRedirectionsSures = String(commande).replace(/2>\s*\/dev\/null|2>&1/g, ' ');
+  if (/[<>]/.test(sansRedirectionsSures) || /\$\(|`/.test(sansRedirectionsSures)) return false;
+  return sansRedirectionsSures
+    .split(/&&|\|\||[;|\n]/)
+    .map((m) => m.trim().replace(/^(do|then)\s+/, ''))
+    .filter(Boolean)
+    .every((m) => LECTURE.test(m));
+}
+
+/** Ce qu'une session a fait en premier, d'après son enregistrement : jusqu'à la commande de reprise. */
 export function debutDeSession(lignes) {
-  const res = { messagesPersonne: [], reveil: false, clear: false, premiereCommande: null, quand: null };
+  const res = { messagesPersonne: [], reveil: false, clear: false, premiereCommande: null, quand: null, avant: [], autres: [], reprise: false };
   for (const x of lignes) {
     if (x.type === 'user') {
       const c = x.message?.content;
@@ -46,11 +62,18 @@ export function debutDeSession(lignes) {
       if (texte.trim()) res.messagesPersonne.push(texte.trim().slice(0, 120));
     } else if (x.type === 'assistant' && x.isSidechain !== true) {
       for (const b of x.message?.content || []) {
-        if (b.type === 'tool_use') {
-          res.premiereCommande = b.name === 'Bash' ? String(b.input?.command || '').trim() : `(outil ${b.name})`;
-          res.quand = x.timestamp || null;
+        if (b.type !== 'tool_use') continue;
+        const commande = b.name === 'Bash' ? String(b.input?.command || '').trim() : `(outil ${b.name}${b.input?.file_path ? ' ' + b.input.file_path : ''})`;
+        res.premiereCommande ??= commande;
+        res.quand ??= x.timestamp || null;
+        if (b.name === 'Bash' && /^appforge passation reprendre\b/.test(commande)) {
+          res.reprise = true;
           return res;
         }
+        res.avant.push(commande);
+        const lecture = ['Read', 'Glob', 'Grep'].includes(b.name) || (b.name === 'Bash' && lectureSeule(commande));
+        if (!lecture) res.autres.push(commande);
+        if (res.avant.length >= 12) return res; // au-delà, ce n'est plus « en premier »
       }
     }
   }
@@ -91,12 +114,18 @@ export function analyser(trace, lireEnregistrement) {
       if (!lignes) p.problemes.push('l\'enregistrement de la session neuve est introuvable');
       else {
         p.debut = debutDeSession(lignes);
-        if (!/^appforge passation reprendre\b/.test(p.debut.premiereCommande || '')) p.problemes.push(`la première commande de la session neuve n'est pas « appforge passation reprendre » mais : ${p.debut.premiereCommande || 'aucune'}`);
+        if (!p.debut.reprise) p.problemes.push(`la session neuve n'a pas lancé « appforge passation reprendre » : sa première commande est ${p.debut.premiereCommande || 'absente'}`);
+        if (p.debut.autres.length) p.problemes.push(`avant la reprise, la session neuve a fait autre chose que lire : ${p.debut.autres[0]}`);
         if (p.debut.messagesPersonne.length) p.problemes.push(`la personne a écrit avant la reprise : « ${p.debut.messagesPersonne[0]} »`);
         if (!p.debut.reveil) p.problemes.push('la session neuve n\'a pas été réveillée par le hook de démarrage');
       }
     }
-    p.geste = p.debut?.clear ? '/clear' : 'aucun';
+    // Entre la réouverture par le lanceur et le démarrage de la session, il s'écoule une seconde environ.
+    // Une longue attente veut dire que Claude Code attendait une réponse : sa question « dossier de confiance ».
+    const ouverture = [...fenetre].reverse().find((x) => x.evenement === 'lanceur_ouvre' && (!reprise || Date.parse(x.quand) <= Date.parse(reprise.quand)));
+    const debutNeuve = reprise ? debuts.find((d) => d.session === reprise.session) : null;
+    p.attenteOuverture = ouverture && debutNeuve ? Math.round((Date.parse(debutNeuve.quand) - Date.parse(ouverture.quand)) / 1000) : null;
+    p.geste = p.debut?.clear ? '/clear' : p.attenteOuverture != null && p.attenteOuverture > 20 ? `réponse à la question de confiance de Claude Code (attente de ${p.attenteOuverture} s à la réouverture)` : 'aucun';
     p.ok = p.problemes.length === 0;
     passations.push(p);
   });
@@ -117,7 +146,11 @@ export function compteRendu(passations) {
     l.push(`  Fin de l'ancienne session : ${p.finAncienne ? `${heure(p.finAncienne.quand)}${p.fermeeParLanceur ? ', fermée par le lanceur' : ''}` : 'non tracée'}.`);
     if (p.reprise) {
       l.push(`  Session neuve : ${court(p.reprise.session)}, réveillée ${p.reveils} fois.`);
-      l.push(`  Sa première commande : ${p.debut?.premiereCommande || '?'} (note reprise à ${heure(p.reprise.quand)}).`);
+      if (p.debut?.avant?.length) {
+        l.push(`  Avant de reprendre, elle a vérifié les fichiers (${p.debut.avant.length} action(s), ${p.debut.autres.length ? 'PAS toutes en lecture seule' : 'toutes en lecture seule'}) :`);
+        for (const c of p.debut.avant) l.push(`    - ${c.length > 110 ? c.slice(0, 110) + '…' : c}`);
+        l.push(`  Puis elle a lancé : appforge passation reprendre (note reprise à ${heure(p.reprise.quand)}).`);
+      } else l.push(`  Sa première commande : ${p.debut?.premiereCommande || '?'} (note reprise à ${heure(p.reprise.quand)}).`);
       l.push(`  Message de la personne avant la reprise : ${p.debut?.messagesPersonne?.length ? `« ${p.debut.messagesPersonne[0]} »` : 'aucun'}. Geste : ${p.geste}.`);
     }
     for (const pb of p.problemes) l.push(`  PROBLÈME : ${pb}.`);
@@ -149,7 +182,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (passations.some((p) => !p.ok)) manque.push('au moins une passation n\'est pas prouvée');
   if (nEtape < option('etape', 1)) manque.push(`moins de ${option('etape', 1)} passation(s) à un changement d'étape`);
   if (nConstruction < option('construction', 1)) manque.push(`moins de ${option('construction', 1)} passation(s) en pleine construction`);
-  if (args.includes('--sans-geste') && sansGeste < ok.length) manque.push('une passation a demandé /clear');
+  if (args.includes('--sans-geste') && sansGeste < ok.length) manque.push('une passation a demandé un geste');
   if (manque.length) {
     console.error('Preuve incomplète : ' + manque.join(' ; ') + '.');
     process.exit(1);

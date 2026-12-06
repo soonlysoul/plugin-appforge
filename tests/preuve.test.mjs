@@ -104,3 +104,26 @@ test('la trace porte ce dont la preuve a besoin : le chemin de l\'enregistrement
   assert.equal(n.question, 'Quel nom ?');
   assert.match(n.prochaine, /maquette/);
 });
+
+// Vu au grand essai (6 décembre 2026) : la session neuve vérifie d'abord, en lecture seule, que la règle et la
+// note existent dans les fichiers, puis lance la reprise. C'est admis, et montré. Une écriture ne l'est pas.
+test('preuve : des vérifications en lecture seule avant la reprise sont admises et montrées ; toute autre action ne l\'est pas', () => {
+  const lecture = [reveil, outil('pwd && ls -la && ls -la projet projet/journal 2>/dev/null'), resultat, outil('for f in AGENTS.md projet/etat.json; do echo "=== $f ==="; cat "$f"; echo; done 2>&1 | head -200'), resultat, outil('appforge passation reprendre'), resultat];
+  const [p] = analyser(traceLanceur(), () => lecture);
+  assert.equal(p.ok, true, p.problemes.join(' ; '));
+  assert.equal(p.debut.avant.length, 2);
+  assert.equal(p.debut.premiereCommande, 'pwd && ls -la && ls -la projet projet/journal 2>/dev/null');
+  for (const commande of ['git commit -am x', 'appforge etat etape plan', 'echo x > projet/etat.json', 'cat AGENTS.md; npm install', 'node -e "1"']) {
+    const [q] = analyser(traceLanceur(), () => [reveil, outil(commande), resultat, outil('appforge passation reprendre')]);
+    assert.match(q.problemes.join(), /autre chose que lire/, commande);
+  }
+});
+
+test('preuve : une longue attente entre la réouverture par le lanceur et le démarrage de la session est comptée comme un geste', () => {
+  const tard = { debut_session: 160, reveil: 161, reprise: 180 };
+  const trace = traceLanceur().map((e) => (e.session === 'B' && tard[e.evenement] ? { ...e, quand: t(tard[e.evenement]) } : e));
+  const [p] = analyser(trace, () => [reveil, outil('appforge passation reprendre')]);
+  assert.equal(p.ok, true, p.problemes.join(' ; '));
+  assert.match(p.geste, /confiance/);
+  assert.equal(analyser(traceLanceur(), () => [reveil, outil('appforge passation reprendre')])[0].geste, 'aucun');
+});
