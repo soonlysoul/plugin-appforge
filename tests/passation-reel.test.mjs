@@ -1,0 +1,82 @@
+// Ce que la répétition de l'essai réel a appris (6 décembre 2026, modèle léger, bac à sable allumé) :
+// la session neuve vérifiait d'abord les fichiers à la main, puis coupait la réponse de « reprendre ».
+// La commande fait donc elle-même les contrôles, le dit, et se relance sans dégât. Tranche P6.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { appforge, dossierTemp, ecrireRapport, lireEtat, projet } from './outils.mjs';
+import { blocRegle, texteReveil } from '../scripts/lib/passation.mjs';
+
+const ENV = { CLAUDE_CODE_SESSION_ID: 'session-a', APPFORGE_ATELIER: '1', APPFORGE_PILOTE: '', APPFORGE_TRANSCRIPT: '', CLAUDE_CODE_ENTRYPOINT: 'cli' };
+const pass = (d, args, env = {}) => appforge(d, ['passation', ...args], { env: { ...ENV, ...env } });
+const trace = (d) => readFileSync(join(d, 'projet', 'journal', 'passations.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+
+function conversation(jetons) {
+  const f = join(dossierTemp('appforge-conv-'), 'conversation.jsonl');
+  writeFileSync(f, JSON.stringify({ type: 'assistant', isSidechain: false, message: { role: 'assistant', usage: { input_tokens: jetons - 10, output_tokens: 10 } } }) + '\n');
+  return f;
+}
+function valider(d, id) {
+  assert.equal(appforge(d, ['taches', 'demarrer', id]).code, 0);
+  ecrireRapport(d, id);
+  assert.equal(appforge(d, ['taches', 'valider', id]).code, 0);
+}
+/** Un projet en construction, avec une note de passation écrite après T-01 par la session A. */
+function avecNote() {
+  const d = projet();
+  pass(d, ['accord', 'oui']);
+  valider(d, 'T-01');
+  assert.match(pass(d, ['point', '--motif', 'construction', '--fait', 'T-01 validée.'], { APPFORGE_TRANSCRIPT: conversation(200_000) }).out, /^DÉCISION : PASSATION/m);
+  return d;
+}
+const B = { CLAUDE_CODE_SESSION_ID: 'session-b' };
+
+test('reprendre : la commande annonce les contrôles qu\'elle a faits elle-même', () => {
+  const d = avecNote();
+  const r = pass(d, ['reprendre'], B);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /Contrôles faits par cette commande/);
+  assert.match(r.out, /accord de la personne/);
+  assert.match(r.out, /état du projet n'a pas changé depuis la note/);
+  assert.match(r.out, /===== Procédure : \/plugin-appforge:construire =====/);
+});
+
+test('reprendre : relancée par la même session, elle réaffiche la même réponse sans rien changer', () => {
+  const d = avecNote();
+  const r1 = pass(d, ['reprendre'], B);
+  const avant = lireEtat(d).passation.note;
+  const r2 = pass(d, ['reprendre'], B);
+  assert.equal(r2.code, 0, r2.err);
+  assert.equal(r2.out, r1.out);
+  assert.deepEqual(lireEtat(d).passation.note, avant);
+  assert.equal(trace(d).filter((e) => e.evenement === 'reprise').length, 1, 'une seule reprise dans la trace');
+  // Une autre session, elle, n'a rien à reprendre.
+  const r3 = pass(d, ['reprendre'], { CLAUDE_CODE_SESSION_ID: 'session-c' });
+  assert.notEqual(r3.code, 0);
+  assert.match(r3.err, /Aucune passation en attente/);
+});
+
+test('reprendre : si le projet a avancé depuis la note, rien n\'est lancé et la note est abandonnée', () => {
+  const d = avecNote();
+  valider(d, 'T-02'); // quelqu'un a continué entre-temps, sans passer par la note
+  const r = pass(d, ['reprendre'], B);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /ne correspond plus à l'état du projet/);
+  assert.match(r.out, /Rien n'est lancé/);
+  assert.doesNotMatch(r.out, /===== Procédure/);
+  assert.equal(lireEtat(d).passation.note.statut, 'annulee');
+  assert.ok(trace(d).some((e) => e.evenement === 'annulee'));
+  assert.notEqual(pass(d, ['reprendre'], B).code, 0);
+});
+
+test('règle du projet et réveil : la commande se lance telle quelle, en premier, et contrôle elle-même', () => {
+  const regle = blocRegle();
+  assert.match(regle, /telle quelle/);
+  assert.match(regle, /avant toute autre action/);
+  assert.match(regle, /contrôle elle-même/);
+  assert.match(regle, /toute sa réponse/);
+  const reveil = texteReveil({ ecrite_le: new Date().toISOString(), motif: 'etape' }, 'startup');
+  assert.match(reveil, /contrôle elle-même/);
+  assert.match(reveil, /appforge passation reprendre/);
+});

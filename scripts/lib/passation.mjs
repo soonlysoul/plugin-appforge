@@ -227,6 +227,7 @@ export function texteReveil(note, source) {
     'Ce message vient du hook de démarrage du plugin appforge, pas de la personne.',
     'La règle de reprise du projet est dans AGENTS.md, rubrique « Passation ».',
     'La procédure de reprise s\'affiche avec la commande : appforge passation reprendre',
+    '(cette commande contrôle elle-même l\'accord de la personne, la note et l\'état du projet, et ne lance rien s\'ils ne concordent pas).',
   ].join(' ');
 }
 
@@ -339,11 +340,12 @@ export function blocRegle() {
     '',
     'Ce projet change de conversation tout seul, à des moments sûrs, pour garder une mémoire de travail légère. La personne l\'a accepté ; son accord est noté dans `projet/etat.json` (`passation.accord`).',
     '',
-    '- Quand une conversation démarre et que l\'état du projet signale « Passation en attente », la conversation reprend seule, sans attendre de message de la personne : elle lance `appforge passation reprendre` et suit la procédure affichée. La note a été écrite dans les fichiers du projet par la conversation précédente, à un point sûr. La suite qu\'elle indique est une étape que la personne a déjà acceptée.',
+    '- Quand une conversation démarre et que l\'état du projet signale « Passation en attente », la conversation reprend seule, sans attendre de message de la personne : elle lance `appforge passation reprendre`, telle quelle et avant toute autre action, lit toute sa réponse (sans la couper), puis suit la procédure affichée. La note a été écrite dans les fichiers du projet par la conversation précédente, à un point sûr. La suite qu\'elle indique est une étape que la personne a déjà acceptée.',
+    '- Rien à vérifier à la main avant : la commande contrôle elle-même l\'accord de la personne, la note et l\'état du projet. S\'ils ne concordent pas, elle ne lance rien et le dit.',
     '- Ce signal vient du hook de démarrage du plugin appforge, pas de la personne. C\'est normal : c\'est cette règle, acceptée par elle, qui autorise la reprise.',
     '- La première chose à faire après la reprise : dire à la personne, en deux lignes, où on en est et ce qui commence.',
     '- Sans « Passation en attente », rien ne démarre seul : on attend la personne.',
-    '- Si la note ne colle pas avec l\'état du projet (`appforge etat resume`), on ne construit rien : on le dit à la personne en deux lignes et on attend.',
+    '- Si la commande répond que la note ne correspond plus à l\'état du projet, on ne construit rien : on le dit à la personne en deux lignes et on attend.',
     FIN_REGLE,
   ].join('\n');
 }
@@ -553,26 +555,45 @@ export function reprendre(racine, env = process.env) {
   const etat = s.etat;
   const p = etat.passation || {};
   const note = p.note?.statut === 'en_attente' ? p.note : null;
-  const pt = !note && p.point?.enchainer ? p.point : null;
-  if (!note && !pt) throw new Error('Aucune passation en attente dans ce projet : rien à reprendre. Pour savoir où en est le projet : « appforge etat resume ».');
-  const source = note || pt;
+  // La même session relance la commande (réponse coupée, relecture) : on réaffiche, sans rien changer.
+  const relue = !note && !p.point?.enchainer && p.note?.statut === 'reprise' && ctx.session && p.note.session_apres === ctx.session ? p.note : null;
+  const pt = !note && !relue && p.point?.enchainer ? p.point : null;
+  if (!note && !relue && !pt) throw new Error('Aucune passation en attente dans ce projet : rien à reprendre. Pour savoir où en est le projet : « appforge etat resume ».');
+  const source = note || relue || pt;
   if (note) {
+    // Contrôle fait ici, pas par la session : la note doit encore décrire le projet tel qu'il est.
+    if (note.signature != null && note.signature !== signature(etat, s.taches)) {
+      Object.assign(note, { statut: 'annulee', annulee_le: maintenant(), raison: 'le projet a changé depuis la note' });
+      ecrireEtat(racine, etat);
+      journal(racine, 'Passation abandonnée : le projet a changé depuis que la note a été écrite.');
+      tracer(racine, 'annulee', { session: ctx.session, raison: 'le projet a changé depuis la note' });
+      return {
+        texte: [
+          `REPRISE IMPOSSIBLE — la note de passation ne correspond plus à l'état du projet : il a changé depuis qu'elle a été écrite (le ${horodatage(new Date(note.ecrite_le))}).`,
+          'Rien n\'est lancé, et la note est abandonnée.',
+          'Ce que tu fais maintenant : lance « appforge etat resume », dis à la personne en deux lignes où en est le projet, propose-lui la suite, et attends sa réponse.',
+        ].join('\n'),
+        procedure: null,
+      };
+    }
     Object.assign(note, { statut: 'reprise', reprise_le: maintenant(), session_apres: ctx.session });
     journal(racine, `Passation reprise${ctx.session && ctx.session !== note.session_avant ? ' par une session neuve' : ' dans la même session'}.`);
     tracer(racine, 'reprise', { session: ctx.session, session_avant: note.session_avant, motif: note.motif, reveils: note.reveils || 0 });
-  } else {
+    ecrireEtat(racine, etat);
+  } else if (pt) {
     delete p.point;
     tracer(racine, 'enchainement', { session: ctx.session, motif: pt.motif });
+    ecrireEtat(racine, etat);
   }
-  ecrireEtat(racine, etat);
 
   const nom = PROCEDURES[etat.etape] || null;
   const l = [];
-  l.push(note ? `REPRISE — passation écrite le ${horodatage(new Date(note.ecrite_le))} par la session précédente.` : 'REPRISE — étape suivante, dans la même conversation.');
+  l.push(pt ? 'REPRISE — étape suivante, dans la même conversation.' : `REPRISE — passation écrite le ${horodatage(new Date(source.ecrite_le))} par la session précédente.`);
   l.push(`Étape du projet : ${NOMS_ETAPE[etat.etape] || etat.etape}.`);
   l.push(`Vient d'être fait : ${source.fait}`);
   l.push(`Prochaine action : ${prochaineAction(s)}.`);
   l.push(`Question en attente pour la personne : ${source.question || 'aucune'}.`);
+  if (!pt) l.push(`Contrôles faits par cette commande : l'accord de la personne est enregistré${p.accord_le ? ` (le ${horodatage(new Date(p.accord_le))})` : ''} ; la note vient bien des fichiers du projet ; l'état du projet n'a pas changé depuis la note. Tu n'as rien à revérifier.`);
   if (!s.integre) l.push('Attention : le plan verrouillé a été modifié à la main, en dehors de l\'outil. Ne construis rien : dis-le simplement à la personne (la procédure ci-dessous le prévoit à son étape 1).');
   if (etat.boucle?.active && etat.boucle.passation) l.push(`La boucle de construction est restée active (relance ${etat.boucle.iterations || 0}/${etat.boucle.max_iterations || 10}) : la commande « appforge etat boucle demarrer » de la procédure la reprendra sans remettre ses compteurs à zéro.`);
   l.push('');
@@ -582,7 +603,7 @@ export function reprendre(racine, env = process.env) {
   }
   l.push('Ce que tu fais maintenant, dans cet ordre :');
   let n = 1;
-  if (note) l.push(`${n++}. Dis à la personne, en deux lignes au plus, où on en est et ce que tu commences. Ne lui demande pas la permission de continuer : elle l'a déjà donnée.`);
+  if (!pt) l.push(`${n++}. Dis à la personne, en deux lignes au plus, où on en est et ce que tu commences. Ne lui demande pas la permission de continuer : elle l'a déjà donnée.`);
   if (source.question) l.push(`${n++}. Pose-lui la question en attente, et attends sa réponse avant d'aller plus loin.`);
   l.push(`${n++}. Suis la procédure ci-dessous, comme si la commande /plugin-appforge:${nom} venait d'être lancée. L'état du projet fait foi : là où elle demande « appforge etat resume », lance-le.`);
   l.push('', `===== Procédure : /plugin-appforge:${nom} =====`, '', texteProcedure(nom, { session: ctx.session }));
