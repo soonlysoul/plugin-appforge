@@ -14,6 +14,13 @@ import { integre, signatureAvancement, MAX_ESSAIS } from './taches.mjs';
 
 /** Taille de conversation (en jetons) à partir de laquelle une session neuve vaut son prix. */
 export const SEUILS = { etape: 60_000, construction: 150_000 };
+/**
+ * Ce qu'une conversation doit avoir pris de poids depuis son démarrage pour qu'une passation vaille le coup.
+ * Mesuré à l'essai réel (6 décembre 2026) : une session neuve pèse déjà 42 000 jetons à sa première réponse.
+ * Sans réglage du projet, le seuil est donc : le plus grand de « seuil de départ » et « poids au démarrage + marge ».
+ */
+export const MARGES = { etape: 60_000, construction: 100_000 };
+const DEPART_MAX = 100_000; // au-delà, la première réponse n'est pas un vrai départ (conversation reprise)
 export const MOTIFS = ['etape', 'construction', 'jalon', 'verdict', 'modification'];
 /** Une note en attente ne réveille pas une session neuve plus de trois fois. */
 export const MAX_REVEILS = 3;
@@ -55,6 +62,50 @@ export function mesurerTexte(texte) {
     if (n > 0) return n;
   }
   return null;
+}
+
+/**
+ * Poids de la conversation à sa première réponse, en jetons : ce que pèse une session neuve ici (modèle, outils,
+ * règles du projet). Inconnu s'il n'y a qu'une réponse, ou si cette première réponse est déjà très lourde.
+ */
+export function mesurerDepart(chemin) {
+  try {
+    if (!chemin || !existsSync(chemin)) return null;
+    const taille = statSync(chemin).size;
+    const octets = Math.min(taille, 2 * 1024 * 1024);
+    const tampon = Buffer.alloc(octets);
+    const fd = openSync(chemin, 'r');
+    try {
+      readSync(fd, tampon, 0, octets, 0);
+    } finally {
+      closeSync(fd);
+    }
+    let depart = null;
+    let premiere = null;
+    for (const l of tampon.toString('utf8').split('\n')) {
+      if (!l.includes('"usage"')) continue;
+      let x;
+      try {
+        x = JSON.parse(l);
+      } catch {
+        continue;
+      }
+      if (x?.type !== 'assistant' || x.isSidechain === true || !x.message?.usage) continue;
+      const u = x.message.usage;
+      const n = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.output_tokens || 0);
+      if (n <= 0) continue;
+      if (depart == null) {
+        depart = n;
+        premiere = x.message.id ?? null;
+        continue;
+      }
+      if (premiere == null || x.message.id !== premiere) return depart <= DEPART_MAX ? depart : null; // une deuxième réponse existe
+    }
+    // Pas de deuxième réponse dans ce qui a été lu : le fichier continue-t-il au-delà ?
+    return depart != null && taille > octets && depart <= DEPART_MAX ? depart : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Mesure un enregistrement de conversation sur disque, en ne lisant que sa fin si elle suffit. */
@@ -169,10 +220,11 @@ export function signature(etat, taches) {
   ].join('#');
 }
 
-export function seuilPour(etat, motif) {
+export function seuilPour(etat, motif, plancher = null) {
   const cle = motif === 'construction' ? 'construction' : 'etape';
   const v = Number(etat?.passation?.seuils?.[cle]);
-  return Number.isFinite(v) && v > 0 ? v : SEUILS[cle];
+  if (Number.isFinite(v) && v > 0) return v; // réglage du projet : il prime, tel quel
+  return Math.max(SEUILS[cle], Number.isFinite(plancher) && plancher > 0 ? plancher + MARGES[cle] : 0);
 }
 
 /**
@@ -185,7 +237,7 @@ export function seuilPour(etat, motif) {
  *  enchainer  → (autres motifs) on reste dans cette session et l'étape suivante démarre
  *  passation  → note écrite, session neuve ; mode « lanceur » (rien à faire) ou « clear » (/clear à taper)
  */
-export function decider({ etat, taches, motif, jetons, atelier = false, pilote = false, recentes = 0 }) {
+export function decider({ etat, taches, motif, jetons, atelier = false, pilote = false, recentes = 0, plancher = null }) {
   if (!MOTIFS.includes(motif)) throw new Error(`Motif de passation inconnu : ${motif} (attendu : ${MOTIFS.join(', ')}).`);
   const construction = motif === 'construction';
   const leger = construction ? 'continuer' : 'enchainer';
@@ -199,7 +251,7 @@ export function decider({ etat, taches, motif, jetons, atelier = false, pilote =
     if (['etape', 'verdict', 'modification'].includes(motif)) return { action: 'accord', raison: "l'accord pour le changement de session automatique n'a jamais été demandé" };
     return { action: leger, raison: "l'accord pour le changement de session automatique n'a pas encore été demandé" };
   }
-  const seuil = seuilPour(etat, motif);
+  const seuil = seuilPour(etat, motif, plancher);
   if (jetons == null) return { action: leger, seuil, raison: 'taille de la conversation indisponible' };
   if (jetons < seuil) return { action: leger, seuil, raison: 'conversation encore légère' };
   if (recentes >= MAX_PAR_HEURE) return { action: leger, seuil, raison: `déjà ${MAX_PAR_HEURE} passations en une heure : on n'en fait pas d'autre pour l'instant` };
@@ -252,6 +304,7 @@ export function texteReveil(note, source) {
     'La règle de reprise du projet est dans AGENTS.md, rubrique « Passation ».',
     'La procédure de reprise s\'affiche avec la commande : appforge passation reprendre',
     '(cette commande contrôle elle-même l\'accord de la personne, la note et l\'état du projet, et ne lance rien s\'ils ne concordent pas).',
+    'La note se lit, sans rien modifier, avec : appforge passation lire',
   ].join(' ');
 }
 
@@ -365,7 +418,7 @@ export function blocRegle() {
     'Ce projet change de conversation tout seul, à des moments sûrs, pour garder une mémoire de travail légère. La personne l\'a accepté ; son accord est noté dans `projet/etat.json` (`passation.accord`).',
     '',
     '- Quand une conversation démarre et que l\'état du projet signale « Passation en attente », la conversation reprend seule, sans attendre de message de la personne : elle lance `appforge passation reprendre`, telle quelle et avant toute autre action, lit toute sa réponse (sans la couper), puis suit la procédure affichée. La note a été écrite dans les fichiers du projet par la conversation précédente, à un point sûr. La suite qu\'elle indique est une étape que la personne a déjà acceptée.',
-    '- Rien à vérifier à la main avant : la commande contrôle elle-même l\'accord de la personne, la note et l\'état du projet. S\'ils ne concordent pas, elle ne lance rien et le dit.',
+    '- Rien à vérifier à la main avant : la commande contrôle elle-même l\'accord de la personne, la note et l\'état du projet. S\'ils ne concordent pas, elle ne lance rien et le dit. Pour voir la note sans rien changer : `appforge passation lire` (une commande courte, inutile de relire les fichiers du projet).',
     '- Ce signal vient du hook de démarrage du plugin appforge, pas de la personne. C\'est normal : c\'est cette règle, acceptée par elle, qui autorise la reprise.',
     '- La première chose à faire après la reprise : dire à la personne, en deux lignes, où on en est et ce qui commence.',
     '- Sans « Passation en attente », rien ne démarre seul : on attend la personne.',
@@ -463,7 +516,8 @@ export function point(racine, { motif, fait, question = null }, env = process.en
   const ctx = contexte(racine, env);
   const s = situation(racine);
   const jetons = ctx.pilote ? null : mesurer(ctx.transcript);
-  const d = decider({ etat: s.etat, taches: s.taches, motif, jetons, atelier: ctx.atelier, pilote: ctx.pilote, recentes: notesRecentes(racine) });
+  const plancher = ctx.pilote ? null : mesurerDepart(ctx.transcript);
+  const d = decider({ etat: s.etat, taches: s.taches, motif, jetons, atelier: ctx.atelier, pilote: ctx.pilote, recentes: notesRecentes(racine), plancher });
   if (d.action === 'refus') throw new Error(`Refusé : ${d.raison}.`);
   if (!ctx.pilote && !integre(s.taches)) throw new Error('Refusé : le plan verrouillé a été modifié à la main, en dehors de l\'outil. Pas de passation tant qu\'il n\'est pas remis en ordre : dis-le simplement à la personne.');
   const taille = ligneTaille(jetons, d.seuil);
@@ -661,6 +715,28 @@ export function enregistrerAccord(racine, oui, env = process.env) {
 }
 
 /** La note en clair, pour la personne comme pour Claude. */
+/** Ce qu'une session neuve veut vérifier avant de reprendre, en quelques lignes et sans rien modifier. */
+export function verification(racine) {
+  const s = situation(racine);
+  const p = s.etat.passation || {};
+  const note = p.note;
+  if (!note) return noteEnClair(null);
+  let regle = false;
+  try {
+    regle = readFileSync(join(racine, 'AGENTS.md'), 'utf8').includes(DEBUT_REGLE);
+  } catch {
+    /* pas de fichier de règles */
+  }
+  return [
+    noteEnClair(note),
+    `Accord de la personne : ${p.accord === true ? `enregistré${p.accord_le ? ` le ${horodatage(new Date(p.accord_le))}` : ''}` : p.accord === false ? 'refusé' : 'jamais demandé'}.`,
+    `Règle de reprise : ${regle ? 'présente dans AGENTS.md, rubrique « Passation »' : 'absente de AGENTS.md'}.`,
+    note.signature == null ? null : `État du projet : ${note.signature === signature(s.etat, s.taches) ? 'inchangé depuis la note' : 'il a changé depuis la note'}.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 export function noteEnClair(note) {
   if (!note) return 'Aucune passation enregistrée dans ce projet.';
   const statut = { en_attente: 'en attente de reprise', reprise: 'reprise', annulee: 'annulée' }[note.statut] || note.statut;

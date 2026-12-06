@@ -152,3 +152,65 @@ test('accord oui : la personne est prévenue de la question de confiance posée 
   assert.match(r.out, /Yes, I trust this folder/);
   assert.match(r.out, /une seule fois/);
 });
+
+// Mesuré au grand essai, avec le modèle habituel du poste : une session neuve pèse 42 000 jetons à sa première
+// réponse, et 61 000 une fois la reprise faite. Un seuil fixe de 60 000 donnerait une passation à chaque point,
+// même sans travail. Sans réglage du projet, le seuil s'adapte donc au poids de la session à son démarrage.
+const { decider, MARGES, mesurerDepart, seuilPour } = await import('../scripts/lib/passation.mjs');
+function conversationEnDeux(depart, maintenant) {
+  const f = join(dossierTemp('appforge-conv-'), 'conversation.jsonl');
+  const ligne = (n, id) => JSON.stringify({ type: 'assistant', isSidechain: false, message: { id, role: 'assistant', usage: { input_tokens: n - 10, output_tokens: 10 } } });
+  writeFileSync(f, [JSON.stringify({ type: 'user', message: { role: 'user', content: 'bonjour' } }), ligne(depart, 'm1'), ligne(depart, 'm1'), JSON.stringify({ type: 'assistant', isSidechain: true, message: { id: 'a1', usage: { input_tokens: 5, output_tokens: 5 } } }), ligne(maintenant, 'm2')].join('\n') + '\n');
+  return f;
+}
+
+test('seuils : le seuil de départ s\'adapte au poids de la session à son démarrage ; un réglage du projet prime', () => {
+  assert.deepEqual(MARGES, { etape: 60_000, construction: 100_000 });
+  const etat = { etape: 'maquette', passation: { accord: true } };
+  assert.equal(seuilPour(etat, 'etape'), 60_000); // poids de départ inconnu : le seuil de départ, tel quel
+  assert.equal(seuilPour(etat, 'etape', 42_000), 102_000);
+  assert.equal(seuilPour(etat, 'construction', 42_000), 150_000);
+  assert.equal(seuilPour(etat, 'construction', 70_000), 170_000);
+  assert.equal(seuilPour({ passation: { seuils: { etape: 45_000 } } }, 'etape', 42_000), 45_000);
+  const base = { etat, taches: { verrouille: false, tranches: [], jalons: [] }, atelier: true, pilote: false, motif: 'etape' };
+  assert.equal(decider({ ...base, jetons: 90_000, plancher: 42_000 }).action, 'enchainer');
+  assert.equal(decider({ ...base, jetons: 102_000, plancher: 42_000 }).action, 'passation');
+});
+
+test('mesure du départ : la première réponse de la conversation ; inconnue s\'il n\'y a qu\'une réponse, ou si elle est déjà énorme', () => {
+  assert.equal(mesurerDepart(conversationEnDeux(42_000, 90_000)), 42_000);
+  assert.equal(mesurerDepart(conversation(200_000)), null); // une seule réponse : rien à comparer
+  assert.equal(mesurerDepart(conversationEnDeux(300_000, 320_000)), null); // conversation reprise, déjà lourde : pas un départ
+  assert.equal(mesurerDepart('/nulle/part'), null);
+});
+
+test('point : avec une session partie de 42 000 jetons, on enchaîne à 90 000 et on passe la main à 110 000', () => {
+  const d = projet({ plan: null });
+  appforge(d, ['etat', 'ecrire', 'interview.termine', 'true']);
+  appforge(d, ['etat', 'etape', 'maquette']);
+  pass(d, ['accord', 'oui']);
+  assert.match(pass(d, ['point', '--motif', 'etape', '--fait', 'Interview validée.'], { APPFORGE_TRANSCRIPT: conversationEnDeux(42_000, 90_000) }).out, /^DÉCISION : ENCHAINER/m);
+  const lourde = { APPFORGE_TRANSCRIPT: conversationEnDeux(42_000, 110_000) };
+  assert.match(pass(d, ['mesure'], lourde).out, /110\D?000 jetons.*42\D?000.*102\D?000/s);
+  assert.match(pass(d, ['point', '--motif', 'etape', '--fait', 'Interview validée.'], lourde).out, /^DÉCISION : PASSATION/m);
+  assert.equal(lireEtat(d).passation.note.seuil, 102_000);
+});
+
+// Vu au grand essai : avant de reprendre, la session neuve relit plusieurs fichiers entiers pour vérifier
+// (16 000 jetons). Une commande courte lui montre la même chose, sans rien changer.
+test('lire : montre, sans rien changer, la note, l\'accord, la présence de la règle et si le projet a bougé', () => {
+  const d = avecNote();
+  const avant = readFileSync(join(d, 'projet', 'etat.json'), 'utf8');
+  const r = pass(d, ['lire'], B);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /T-01 validée\./);
+  assert.match(r.out, /Accord de la personne : enregistré/);
+  assert.match(r.out, /Règle de reprise : présente dans AGENTS\.md/);
+  assert.match(r.out, /État du projet : inchangé depuis la note/);
+  assert.equal(readFileSync(join(d, 'projet', 'etat.json'), 'utf8'), avant, 'rien n\'est modifié');
+  valider(d, 'T-02');
+  assert.match(pass(d, ['lire'], B).out, /État du projet : il a changé depuis la note/);
+  // Le réveil et la règle citent cette commande.
+  assert.match(texteReveil({ ecrite_le: new Date().toISOString(), motif: 'etape' }, 'startup'), /appforge passation lire/);
+  assert.match(blocRegle(), /appforge passation lire/);
+});

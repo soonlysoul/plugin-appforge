@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Passation : changer de session aux bons moments, sans rien perdre. Voir « appforge passation aide ».
 import { analyserArgs, echouer, lireEtat, racineOuErreur } from './lib/projet.mjs';
-import { annuler, contexte, enregistrerAccord, mesurer, MOTIFS, nombre, noteEnClair, point, reprendre, seuilPour } from './lib/passation.mjs';
+import { annuler, contexte, enregistrerAccord, mesurer, mesurerDepart, MOTIFS, nombre, point, reprendre, seuilPour, verification } from './lib/passation.mjs';
 
 const AIDE = `Usage : appforge passation <commande>
   point --motif <${MOTIFS.join('|')}> --fait "…" [--question "…"]
                       déclare un point sûr : décide s'il faut changer de session, écrit la note
                       de passation si oui, et dit quoi faire maintenant
   reprendre           reprend après une passation : affiche la procédure de l'étape qui suit
-  lire                la dernière note de passation, en clair
+  lire                la dernière note de passation, en clair, et ce qui l'entoure (ne modifie rien)
   etat                tout l'état de la passation, en JSON
   mesure              taille de la conversation en cours, en jetons
   accord oui|non      enregistre l'accord de la personne (une fois par projet)
@@ -37,7 +37,7 @@ try {
       console.log(reprendre(racineOuErreur()).texte);
       break;
     case 'lire':
-      console.log(noteEnClair(lireEtat(racineOuErreur()).passation?.note));
+      console.log(verification(racineOuErreur()));
       break;
     case 'etat': {
       const racine = racineOuErreur();
@@ -48,7 +48,8 @@ try {
         JSON.stringify(
           {
             accord: p.accord ?? null,
-            seuils: { etape: seuilPour(etat, 'etape'), construction: seuilPour(etat, 'construction') },
+            seuils: { etape: seuilPour(etat, 'etape', mesurerDepart(ctx.transcript)), construction: seuilPour(etat, 'construction', mesurerDepart(ctx.transcript)) },
+            depart: mesurerDepart(ctx.transcript),
             note: p.note ?? null,
             point: p.point ?? null,
             total: p.total || 0,
@@ -66,9 +67,11 @@ try {
     case 'mesure': {
       const racine = racineOuErreur();
       const etat = lireEtat(racine);
-      const n = mesurer(contexte(racine).transcript);
-      const seuils = `seuils : ${nombre(seuilPour(etat, 'etape'))} au changement d'étape, ${nombre(seuilPour(etat, 'construction'))} en construction`;
-      console.log(n == null ? `Taille de la conversation indisponible (${seuils}).` : `Conversation : ${nombre(n)} jetons (${seuils}).`);
+      const enregistrement = contexte(racine).transcript;
+      const n = mesurer(enregistrement);
+      const depart = mesurerDepart(enregistrement);
+      const seuils = `seuils : ${nombre(seuilPour(etat, 'etape', depart))} au changement d'étape, ${nombre(seuilPour(etat, 'construction', depart))} en construction`;
+      console.log(n == null ? `Taille de la conversation indisponible (${seuils}).` : `Conversation : ${nombre(n)} jetons${depart != null ? `, dont ${nombre(depart)} dès le démarrage` : ''} (${seuils}).`);
       break;
     }
     case 'accord': {
