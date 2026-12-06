@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+// Passation : changer de session aux bons moments, sans rien perdre. Voir « appforge passation aide ».
+import { analyserArgs, echouer, lireEtat, racineOuErreur } from './lib/projet.mjs';
+import { annuler, contexte, enregistrerAccord, mesurer, MOTIFS, nombre, noteEnClair, point, reprendre, seuilPour } from './lib/passation.mjs';
+
+const AIDE = `Usage : appforge passation <commande>
+  point --motif <${MOTIFS.join('|')}> --fait "…" [--question "…"]
+                      déclare un point sûr : décide s'il faut changer de session, écrit la note
+                      de passation si oui, et dit quoi faire maintenant
+  reprendre           reprend après une passation : affiche la procédure de l'étape qui suit
+  lire                la dernière note de passation, en clair
+  etat                tout l'état de la passation, en JSON
+  mesure              taille de la conversation en cours, en jetons
+  accord oui|non      enregistre l'accord de la personne (une fois par projet)
+  annuler [--raison "…"]   abandonne la note en attente`;
+
+const [commande, ...reste] = process.argv.slice(2);
+const { options, libres } = analyserArgs(reste);
+const texte = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+try {
+  switch (commande) {
+    case undefined:
+    case 'aide':
+      console.log(AIDE);
+      break;
+    case 'point': {
+      const racine = racineOuErreur();
+      const motif = texte(options.motif);
+      const fait = texte(options.fait);
+      if (!motif || !MOTIFS.includes(motif)) echouer(`Motif attendu : --motif ${MOTIFS.join(' | ')}.`, 2);
+      if (!fait) echouer('Il faut dire ce qui vient d\'être fait : --fait "…" (une phrase).', 2);
+      console.log(point(racine, { motif, fait, question: texte(options.question) }).texte);
+      break;
+    }
+    case 'reprendre':
+      console.log(reprendre(racineOuErreur()).texte);
+      break;
+    case 'lire':
+      console.log(noteEnClair(lireEtat(racineOuErreur()).passation?.note));
+      break;
+    case 'etat': {
+      const racine = racineOuErreur();
+      const etat = lireEtat(racine);
+      const p = etat.passation || {};
+      const ctx = contexte(racine);
+      console.log(
+        JSON.stringify(
+          {
+            accord: p.accord ?? null,
+            seuils: { etape: seuilPour(etat, 'etape'), construction: seuilPour(etat, 'construction') },
+            note: p.note ?? null,
+            point: p.point ?? null,
+            total: p.total || 0,
+            session: ctx.session,
+            lanceur: ctx.atelier,
+            pilote: ctx.pilote,
+            jetons: mesurer(ctx.transcript),
+          },
+          null,
+          2,
+        ),
+      );
+      break;
+    }
+    case 'mesure': {
+      const racine = racineOuErreur();
+      const etat = lireEtat(racine);
+      const n = mesurer(contexte(racine).transcript);
+      const seuils = `seuils : ${nombre(seuilPour(etat, 'etape'))} au changement d'étape, ${nombre(seuilPour(etat, 'construction'))} en construction`;
+      console.log(n == null ? `Taille de la conversation indisponible (${seuils}).` : `Conversation : ${nombre(n)} jetons (${seuils}).`);
+      break;
+    }
+    case 'accord': {
+      const racine = racineOuErreur();
+      if (!['oui', 'non'].includes(libres[0])) echouer('Usage : appforge passation accord oui | non', 2);
+      const oui = libres[0] === 'oui';
+      enregistrerAccord(racine, oui);
+      console.log(oui ? 'Accord enregistré : les étapes s\'enchaînent seules, et la session change d\'elle-même aux moments sûrs.' : 'Refus enregistré : rien ne change, chaque étape est proposée et c\'est la personne qui la lance.');
+      break;
+    }
+    case 'annuler': {
+      const racine = racineOuErreur();
+      console.log(annuler(racine, texte(options.raison) || 'annulée à la demande') ? 'Passation annulée.' : 'Aucune passation en attente.');
+      break;
+    }
+    default:
+      echouer(`Commande inconnue : ${commande}\n${AIDE}`, 2);
+  }
+} catch (e) {
+  echouer(e.message);
+}

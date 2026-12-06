@@ -1,7 +1,7 @@
 // Résumé d'état : la même fonction sert à /plugin-appforge:statut et au hook SessionStart.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { lireEtat, lireTaches } from './projet.mjs';
+import { horodatage, lireEtat, lireTaches } from './projet.mjs';
 import { compter, integre, jalonCourant, suivante, MAX_ESSAIS } from './taches.mjs';
 
 export const ETAPES = ['interview', 'maquette', 'plan', 'construction', 'jalon', 'termine'];
@@ -110,6 +110,8 @@ export function resume(racine) {
     l.push(`Maquette : ${e.filter((x) => x.statut === 'valide').length} écran(s) validé(s) sur ${e.length}.`);
   }
   l.push(`Prochaine action : ${s.prochaine}.`);
+  const note = etat.passation?.note;
+  if (note?.statut === 'en_attente') l.push(`Passation en attente, écrite le ${horodatage(new Date(note.ecrite_le))} par la session précédente${note.question ? ' (une question attend la personne)' : ''} : la procédure de reprise s'affiche avec « appforge passation reprendre ».`);
   if (s.blocages) l.push(`Blocages ouverts : ${s.blocages} (projet/BLOCAGES.md).`);
   if (s.questions) l.push(`Questions en attente de l'utilisateur : ${s.questions} (projet/QUESTIONS.md).`);
   if (etat.boucle?.active) l.push(`Boucle de construction active (relance ${etat.boucle.iterations}/${etat.boucle.max_iterations}).`);

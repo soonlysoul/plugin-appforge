@@ -1,0 +1,376 @@
+// Passation : repartir d'une mémoire de travail neuve aux bons moments, sans rien perdre.
+//
+// Principe : un skill déclare un « point sûr » (changement d'étape, entre deux tranches…). Ici, on
+// décide s'il faut changer de session (la conversation est-elle assez lourde ?), on écrit la note
+// de passation dans les fichiers du projet, et on rend à la session neuve la procédure à suivre.
+// Jamais au milieu d'une tranche. La prochaine action est calculée depuis l'état du projet : elle
+// reste donc toujours dans le parcours que la personne a déjà accepté.
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { ecrireEtat, horodatage, journal, lireEtat, lireJson, maintenant, RACINE_PLUGIN } from './projet.mjs';
+import { situation } from './etat.mjs';
+import { signatureAvancement, MAX_ESSAIS } from './taches.mjs';
+
+/** Taille de conversation (en jetons) à partir de laquelle une session neuve vaut son prix. */
+export const SEUILS = { etape: 60_000, construction: 150_000 };
+export const MOTIFS = ['etape', 'construction', 'jalon', 'verdict', 'modification'];
+/** Une note en attente ne réveille pas une session neuve plus de trois fois. */
+export const MAX_REVEILS = 3;
+/** Sans lanceur ni /clear, une note ne fait repartir seule une session que si elle est récente. */
+export const FRAICHEUR_MINUTES = 15;
+
+const NOMS_MOTIF = { etape: "changement d'étape", construction: 'entre deux tranches', jalon: 'étape à essayer prête', verdict: 'verdict donné', modification: 'modification acceptée' };
+const NOMS_ETAPE = { interview: 'interview', maquette: 'maquette', plan: 'plan', construction: 'construction', jalon: 'étape à essayer', termine: 'terminé' };
+/** La procédure (skill) qui correspond à chaque étape du projet. */
+const PROCEDURES = { interview: 'creer', maquette: 'maquette', plan: 'planifier', construction: 'construire', jalon: 'construire' };
+
+export const nombre = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+// ---------- Mesure de la conversation ----------
+
+/**
+ * Taille de la conversation, en jetons, d'après le texte de son enregistrement (JSONL) :
+ * ce que la dernière réponse principale a relu, plus ce qu'elle a écrit. Les sous-agents ne comptent pas.
+ */
+export function mesurerTexte(texte) {
+  const lignes = String(texte || '').split('\n');
+  for (let i = lignes.length - 1; i >= 0; i--) {
+    const l = lignes[i];
+    if (!l.includes('"usage"')) continue;
+    let x;
+    try {
+      x = JSON.parse(l);
+    } catch {
+      continue;
+    }
+    if (x?.type !== 'assistant' || x.isSidechain === true) continue;
+    const u = x.message?.usage;
+    if (!u) continue;
+    const n = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.output_tokens || 0);
+    if (n > 0) return n;
+  }
+  return null;
+}
+
+/** Mesure un enregistrement de conversation sur disque, en ne lisant que sa fin si elle suffit. */
+export function mesurer(chemin) {
+  try {
+    if (!chemin || !existsSync(chemin)) return null;
+    const taille = statSync(chemin).size;
+    for (const octets of [512 * 1024, 16 * 1024 * 1024, Infinity]) {
+      const debut = Math.max(0, taille - octets);
+      const tampon = Buffer.alloc(taille - debut);
+      const fd = openSync(chemin, 'r');
+      try {
+        readSync(fd, tampon, 0, tampon.length, debut);
+      } finally {
+        closeSync(fd);
+      }
+      let texte = tampon.toString('utf8');
+      if (debut > 0) texte = texte.slice(texte.indexOf('\n') + 1); // première ligne coupée
+      const n = mesurerTexte(texte);
+      if (n != null || debut === 0) return n;
+    }
+  } catch {
+    /* illisible : taille inconnue */
+  }
+  return null;
+}
+
+/** La session en cours, telle que le hook de démarrage l'a notée (projet/journal/session.json). */
+export const cheminSession = (racine) => join(racine, 'projet', 'journal', 'session.json');
+export function lireSession(racine) {
+  try {
+    return lireJson(cheminSession(racine), null);
+  } catch {
+    return null;
+  }
+}
+
+/** Contexte de la commande : quelle session, ouverte comment, et où est son enregistrement. */
+export function contexte(racine, env = process.env) {
+  const notee = lireSession(racine);
+  const session = env.CLAUDE_CODE_SESSION_ID || null;
+  const memeSession = !session || !notee?.session_id || notee.session_id === session;
+  let transcript = env.APPFORGE_TRANSCRIPT || null;
+  if (!transcript && notee?.transcript_path) {
+    if (memeSession) transcript = notee.transcript_path;
+    else {
+      const voisin = join(dirname(notee.transcript_path), session + '.jsonl');
+      if (existsSync(voisin)) transcript = voisin;
+    }
+  }
+  return {
+    session: session || notee?.session_id || null,
+    transcript,
+    atelier: env.APPFORGE_ATELIER === '1' || (memeSession && notee?.atelier === true),
+    pilote: env.APPFORGE_PILOTE === '1' || (memeSession && notee?.pilote === true),
+  };
+}
+
+// ---------- Décision ----------
+
+/** Ce qui doit avoir changé pour qu'une nouvelle passation ait un sens. */
+export function signature(etat, taches) {
+  return [
+    etat?.etape || '',
+    etat?.interview?.termine ? 'interview' : '',
+    etat?.maquette?.validee ? 'maquette' : '',
+    (taches?.jalons || []).map((j) => `${j.n}:${j.statut || 'a_faire'}`).join(','),
+    signatureAvancement(taches || {}),
+  ].join('#');
+}
+
+export function seuilPour(etat, motif) {
+  const cle = motif === 'construction' ? 'construction' : 'etape';
+  const v = Number(etat?.passation?.seuils?.[cle]);
+  return Number.isFinite(v) && v > 0 ? v : SEUILS[cle];
+}
+
+/**
+ * Décision pure, pour les tests. Renvoie { action, mode?, seuil?, raison } :
+ *  refus      → au milieu d'une tranche : jamais de passation
+ *  pilote     → session du pilote : il ouvre déjà une session neuve par tranche
+ *  accord     → l'accord de la personne n'a jamais été demandé : le demander
+ *  proposer   → la personne a refusé : la suite est proposée comme avant, pas enchaînée
+ *  continuer  → (construction) on reste dans cette session et la boucle continue
+ *  enchainer  → (autres motifs) on reste dans cette session et l'étape suivante démarre
+ *  passation  → note écrite, session neuve ; mode « lanceur » (rien à faire) ou « clear » (/clear à taper)
+ */
+export function decider({ etat, taches, motif, jetons, atelier = false, pilote = false }) {
+  if (!MOTIFS.includes(motif)) throw new Error(`Motif de passation inconnu : ${motif} (attendu : ${MOTIFS.join(', ')}).`);
+  const construction = motif === 'construction';
+  const leger = construction ? 'continuer' : 'enchainer';
+  if (pilote) return { action: 'pilote', raison: 'session du pilote automatique, qui ouvre déjà une session neuve par tranche' };
+  const enCours = (taches?.tranches || []).find((t) => t.statut === 'en_cours');
+  if (enCours) return { action: 'refus', raison: `la tranche ${enCours.id} est en cours : une passation ne se fait jamais au milieu d'une tranche` };
+  const p = etat?.passation || {};
+  if (p.accord === false) return { action: construction ? 'continuer' : 'proposer', raison: 'la personne a refusé le changement de session automatique' };
+  if (p.accord !== true) {
+    // On ne pose pas cette question quand elle arrêterait une construction en cours.
+    if (['etape', 'verdict', 'modification'].includes(motif)) return { action: 'accord', raison: "l'accord pour le changement de session automatique n'a jamais été demandé" };
+    return { action: leger, raison: "l'accord pour le changement de session automatique n'a pas encore été demandé" };
+  }
+  const seuil = seuilPour(etat, motif);
+  if (jetons == null) return { action: leger, seuil, raison: 'taille de la conversation indisponible' };
+  if (jetons < seuil) return { action: leger, seuil, raison: 'conversation encore légère' };
+  if (p.note?.signature && p.note.statut !== 'en_attente' && p.note.signature === signature(etat, taches)) return { action: leger, seuil, raison: 'rien n\'a avancé depuis la dernière passation' };
+  if (construction && !atelier) return { action: 'continuer', seuil, raison: "conversation lourde, mais Claude n'a pas été ouvert par le lanceur : la construction ne s'arrête pas pour cela" };
+  return { action: 'passation', mode: atelier ? 'lanceur' : 'clear', seuil, raison: 'conversation lourde' };
+}
+
+// ---------- Écritures ----------
+
+/** Trace horodatée de chaque événement de passation : sert à prouver l'ordre des faits. */
+export function tracer(racine, evenement, donnees = {}) {
+  try {
+    const f = join(racine, 'projet', 'journal', 'passations.jsonl');
+    mkdirSync(dirname(f), { recursive: true });
+    appendFileSync(f, JSON.stringify({ quand: maintenant(), evenement, ...donnees }) + '\n');
+  } catch {
+    /* la trace ne doit jamais empêcher le travail */
+  }
+}
+
+/** La prochaine action, d'après l'état du projet (jamais d'après ce que dit la conversation). */
+export function prochaineAction(s) {
+  switch (s.etat.etape) {
+    case 'interview':
+      return "terminer l'interview";
+    case 'maquette':
+      return 'construire la maquette et la présenter écran par écran';
+    case 'plan':
+      return 'préparer le plan et le faire valider';
+    case 'termine':
+      return "rien à construire : l'application est terminée";
+    default: {
+      const a = s.suivante;
+      if (!a || a.action === 'plan') return 'faire valider le plan';
+      if (a.action === 'tranche') return `construire la tranche ${a.tranche.id} « ${a.tranche.titre} » (essai ${a.palier.essai}/${MAX_ESSAIS}), puis les suivantes`;
+      if (a.action === 'jalon') return `présenter l'étape ${a.jalon.n} « ${a.jalon.nom} » à la personne, lui dire comment l'essayer, et recueillir son verdict`;
+      if (a.action === 'termine') return "rien à construire : l'application est terminée";
+      return a.message;
+    }
+  }
+}
+
+const ligneTaille = (jetons, seuil) => (jetons == null ? 'taille de la conversation indisponible' : `${nombre(jetons)} jetons${seuil ? ` ; seuil : ${nombre(seuil)}` : ''}`);
+
+const QUESTION_ACCORD = '« Pour la suite, je peux enchaîner les étapes sans que tu aies à taper de commande. Quand la conversation devient trop longue, je note où on en est dans les fichiers du projet et je repars d\'une conversation neuve, toujours à un moment sûr, jamais au milieu d\'un travail ni d\'une question. Tu es d\'accord ? »';
+
+/**
+ * Déclare un point sûr. Décide, écrit ce qu'il faut, et renvoie { action, texte } : le texte dit
+ * à la session quoi faire maintenant. Lève une erreur si le point est refusé (milieu de tranche).
+ */
+export function point(racine, { motif, fait, question = null }, env = process.env) {
+  const ctx = contexte(racine, env);
+  const s = situation(racine);
+  const jetons = ctx.pilote ? null : mesurer(ctx.transcript);
+  const d = decider({ etat: s.etat, taches: s.taches, motif, jetons, atelier: ctx.atelier, pilote: ctx.pilote });
+  if (d.action === 'refus') throw new Error(`Refusé : ${d.raison}.`);
+  const taille = ligneTaille(jetons, d.seuil);
+  const etat = s.etat;
+  const p = (etat.passation ??= {});
+  const l = [];
+  switch (d.action) {
+    case 'pilote':
+      l.push(`DÉCISION : PILOTE — ${d.raison}.`, 'Rien à faire ici : suis ta consigne.');
+      break;
+    case 'accord':
+      l.push(
+        `DÉCISION : ACCORD — ${d.raison}.`,
+        'Pose à la personne cette seule question, en français simple :',
+        QUESTION_ACCORD,
+        '- Elle dit oui : lance « appforge passation accord oui », puis relance exactement la même commande « appforge passation point … ».',
+        '- Elle dit non : lance « appforge passation accord non », puis relance la même commande.',
+      );
+      break;
+    case 'proposer':
+      l.push(`DÉCISION : PROPOSER — ${d.raison}.`, `Fais comme avant : dis à la personne quelle est la suite (${s.prochaine}) et arrête-toi. Ne la lance pas toi-même.`);
+      break;
+    case 'continuer':
+      l.push(`DÉCISION : CONTINUER — ${d.raison} (${taille}).`, 'Pas de changement de session : continue la boucle de construction ici.');
+      break;
+    case 'enchainer':
+      p.point = { motif, fait, question, quand: maintenant(), session: ctx.session, enchainer: true };
+      ecrireEtat(racine, etat);
+      tracer(racine, 'point', { session: ctx.session, motif, jetons, decision: 'enchainer' });
+      l.push(
+        `DÉCISION : ENCHAINER — ${d.raison} (${taille}).`,
+        'Pas de changement de session. La personne a déjà donné son accord pour la suite : dis-lui en une ligne ce que tu commences, puis lance « appforge passation reprendre » et suis la procédure affichée.',
+      );
+      break;
+    case 'passation': {
+      const total = p.note?.statut === 'en_attente' ? p.total || 1 : (p.total || 0) + 1;
+      p.note = {
+        statut: 'en_attente',
+        mode: d.mode,
+        motif,
+        etape: etat.etape,
+        fait,
+        prochaine: prochaineAction(s),
+        question: question || null,
+        ecrite_le: maintenant(),
+        session_avant: ctx.session,
+        jetons,
+        seuil: d.seuil,
+        signature: signature(etat, s.taches),
+        reveils: 0,
+      };
+      p.total = total;
+      delete p.point;
+      ecrireEtat(racine, etat);
+      journal(racine, `Passation (${NOMS_MOTIF[motif]}) — étape : ${NOMS_ETAPE[etat.etape] || etat.etape}. Vient d'être fait : ${fait} Prochaine action : ${p.note.prochaine}. Question en attente : ${question || 'aucune'}. (${nombre(jetons)} jetons de conversation.)`);
+      tracer(racine, 'note', { session: ctx.session, motif, mode: d.mode, jetons, etape: etat.etape });
+      l.push(`DÉCISION : PASSATION — ${d.raison} (${taille}). La note de passation est écrite dans le projet.`, 'À faire maintenant, dans cet ordre :');
+      if (d.mode === 'lanceur') {
+        l.push(
+          '1. Dis à la personne, en deux lignes au plus : ce qui vient d\'être fait, et que la suite reprend toute seule dans une conversation neuve, dans ce même terminal, d\'ici quelques secondes.',
+          '2. Termine ton tour tout de suite. Ne lance aucune autre commande ni aucun agent : le lanceur ferme cette session dès qu\'elle est au repos et en ouvre une neuve, qui lira la note.',
+        );
+      } else {
+        l.push(
+          '1. Dis à la personne, en trois lignes au plus : ce qui vient d\'être fait, puis, mot pour mot : « Pour continuer avec une mémoire neuve, tape /clear puis Entrée. La suite reprendra toute seule. »',
+          '2. Termine ton tour. Ne lance rien d\'autre.',
+          'Si elle préfère continuer ici sans /clear (elle écrit « continue »), lance « appforge passation reprendre » et suis la procédure affichée.',
+        );
+      }
+      break;
+    }
+    default:
+      throw new Error('Décision inattendue : ' + d.action);
+  }
+  return { action: d.action, mode: d.mode || null, jetons, texte: l.join('\n') };
+}
+
+/** Le texte d'une procédure du plugin (le corps d'un skill), prêt à être suivi par la session. */
+export function texteProcedure(nom, { session = null } = {}) {
+  const brut = readFileSync(join(RACINE_PLUGIN, 'skills', nom, 'SKILL.md'), 'utf8');
+  return brut
+    .replace(/^---\n[\s\S]*?\n---\n/, '')
+    .replaceAll('${CLAUDE_SESSION_ID}', session || '')
+    .replaceAll('$ARGUMENTS', '')
+    .trim();
+}
+
+/**
+ * Reprend après une passation (ou enchaîne l'étape suivante dans la même session).
+ * Exige une note en attente ou un point « à enchaîner » : sans cela, rien ne démarre.
+ */
+export function reprendre(racine, env = process.env) {
+  const ctx = contexte(racine, env);
+  const s = situation(racine);
+  const etat = s.etat;
+  const p = etat.passation || {};
+  const note = p.note?.statut === 'en_attente' ? p.note : null;
+  const pt = !note && p.point?.enchainer ? p.point : null;
+  if (!note && !pt) throw new Error('Aucune passation en attente dans ce projet : rien à reprendre. Pour savoir où en est le projet : « appforge etat resume ».');
+  const source = note || pt;
+  if (note) {
+    Object.assign(note, { statut: 'reprise', reprise_le: maintenant(), session_apres: ctx.session });
+    journal(racine, `Passation reprise${ctx.session && ctx.session !== note.session_avant ? ' par une session neuve' : ' dans la même session'}.`);
+    tracer(racine, 'reprise', { session: ctx.session, session_avant: note.session_avant, motif: note.motif, reveils: note.reveils || 0 });
+  } else {
+    delete p.point;
+    tracer(racine, 'enchainement', { session: ctx.session, motif: pt.motif });
+  }
+  ecrireEtat(racine, etat);
+
+  const nom = PROCEDURES[etat.etape] || null;
+  const l = [];
+  l.push(note ? `REPRISE — passation écrite le ${horodatage(new Date(note.ecrite_le))} par la session précédente.` : 'REPRISE — étape suivante, dans la même conversation.');
+  l.push(`Étape du projet : ${NOMS_ETAPE[etat.etape] || etat.etape}.`);
+  l.push(`Vient d'être fait : ${source.fait}`);
+  l.push(`Prochaine action : ${prochaineAction(s)}.`);
+  l.push(`Question en attente pour la personne : ${source.question || 'aucune'}.`);
+  l.push('');
+  if (!nom) {
+    l.push('Rien à enchaîner : dis à la personne où en est le projet, et arrête-toi.');
+    return { texte: l.join('\n'), procedure: null };
+  }
+  l.push('Ce que tu fais maintenant, dans cet ordre :');
+  let n = 1;
+  if (note) l.push(`${n++}. Dis à la personne, en deux lignes au plus, où on en est et ce que tu commences. Ne lui demande pas la permission de continuer : elle l'a déjà donnée.`);
+  if (source.question) l.push(`${n++}. Pose-lui la question en attente, et attends sa réponse avant d'aller plus loin.`);
+  l.push(`${n++}. Suis la procédure ci-dessous, comme si la commande /plugin-appforge:${nom} venait d'être lancée. L'état du projet fait foi : là où elle demande « appforge etat resume », lance-le.`);
+  l.push('', `===== Procédure : /plugin-appforge:${nom} =====`, '', texteProcedure(nom, { session: ctx.session }));
+  return { texte: l.join('\n'), procedure: nom };
+}
+
+/** Abandonne la note en attente. Renvoie true si une note a été annulée. */
+export function annuler(racine, raison = 'annulée', env = process.env) {
+  const etat = lireEtat(racine);
+  const note = etat.passation?.note;
+  if (note?.statut !== 'en_attente') return false;
+  Object.assign(note, { statut: 'annulee', annulee_le: maintenant(), raison });
+  ecrireEtat(racine, etat);
+  journal(racine, `Passation annulée : ${raison}.`);
+  tracer(racine, 'annulee', { session: contexte(racine, env).session, raison });
+  return true;
+}
+
+/** Enregistre l'accord (ou le refus) de la personne, une fois pour le projet. */
+export function enregistrerAccord(racine, oui, env = process.env) {
+  const etat = lireEtat(racine);
+  etat.passation = { ...(etat.passation || {}), accord: oui, accord_le: maintenant() };
+  ecrireEtat(racine, etat);
+  journal(racine, oui ? 'Changement de session automatique : accepté par la personne.' : 'Changement de session automatique : refusé par la personne (les étapes sont proposées, pas enchaînées).');
+  tracer(racine, 'accord', { session: contexte(racine, env).session, accord: oui });
+}
+
+/** La note en clair, pour la personne comme pour Claude. */
+export function noteEnClair(note) {
+  if (!note) return 'Aucune passation enregistrée dans ce projet.';
+  const statut = { en_attente: 'en attente de reprise', reprise: 'reprise', annulee: 'annulée' }[note.statut] || note.statut;
+  return [
+    `Passation ${statut}, écrite le ${horodatage(new Date(note.ecrite_le))} (${NOMS_MOTIF[note.motif] || note.motif}).`,
+    `Étape : ${NOMS_ETAPE[note.etape] || note.etape}.`,
+    `Vient d'être fait : ${note.fait}`,
+    `Prochaine action : ${note.prochaine}.`,
+    `Question en attente : ${note.question || 'aucune'}.`,
+    note.jetons != null ? `Taille de la conversation à ce moment : ${nombre(note.jetons)} jetons.` : null,
+    note.reprise_le ? `Reprise le ${horodatage(new Date(note.reprise_le))}.` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
