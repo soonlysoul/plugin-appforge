@@ -80,3 +80,24 @@ test('règle du projet et réveil : la commande se lance telle quelle, en premie
   assert.match(reveil, /contrôle elle-même/);
   assert.match(reveil, /appforge passation reprendre/);
 });
+
+// Vu au grand essai (6 décembre 2026) : dans un dossier tout neuf, la première conversation démarre avant que
+// le projet existe. Le hook de démarrage n'a donc rien pu noter, et la taille de la conversation était
+// « indisponible » : la fin de l'interview n'aurait jamais donné de passation.
+test('première conversation d\'un projet neuf : l\'enregistrement est retrouvé par l\'identifiant de la session', async () => {
+  const { mkdirSync } = await import('node:fs');
+  const d = projet({ plan: null }); // pas de projet/journal/session.json
+  appforge(d, ['etat', 'ecrire', 'interview.termine', 'true']);
+  appforge(d, ['etat', 'etape', 'maquette']);
+  const config = dossierTemp('appforge-claude-');
+  const rep = join(config, 'projects', 'un-nom-de-dossier-quelconque');
+  mkdirSync(rep, { recursive: true });
+  writeFileSync(join(rep, 'session-neuve.jsonl'), JSON.stringify({ type: 'assistant', isSidechain: false, message: { role: 'assistant', usage: { input_tokens: 90_000, output_tokens: 10 } } }) + '\n');
+  const env = { CLAUDE_CODE_SESSION_ID: 'session-neuve', CLAUDE_CONFIG_DIR: config, APPFORGE_TRANSCRIPT: undefined }; // variable absente, comme en vrai
+  pass(d, ['accord', 'oui'], env);
+  assert.match(pass(d, ['mesure'], env).out, /90\D?010 jetons/);
+  assert.match(pass(d, ['point', '--motif', 'etape', '--fait', 'Interview validée.'], env).out, /^DÉCISION : PASSATION/m);
+  // Un identifiant inconnu, ou farfelu : taille indisponible, sans erreur.
+  assert.match(pass(d, ['mesure'], { ...env, CLAUDE_CODE_SESSION_ID: 'inconnue' }).out, /indisponible/);
+  assert.match(pass(d, ['mesure'], { ...env, CLAUDE_CODE_SESSION_ID: '../../etc/passwd' }).out, /indisponible/);
+});

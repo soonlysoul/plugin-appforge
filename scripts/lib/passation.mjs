@@ -5,7 +5,8 @@
 // de passation dans les fichiers du projet, et on rend à la session neuve la procédure à suivre.
 // Jamais au milieu d'une tranche. La prochaine action est calculée depuis l'état du projet : elle
 // reste donc toujours dans le parcours que la personne a déjà accepté.
-import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { ecrireEtat, ecrireJson, horodatage, journal, lireEtat, lireJson, maintenant, MODELES, RACINE_PLUGIN } from './projet.mjs';
 import { situation } from './etat.mjs';
@@ -111,6 +112,28 @@ export function noterSession(racine, entree = {}, env = process.env) {
   tracer(racine, 'debut_session', { session: fiche.session_id, source: fiche.source, atelier: fiche.atelier, pilote: fiche.pilote, enregistrement: fiche.transcript_path });
 }
 
+/**
+ * L'enregistrement d'une session, retrouvé par son identifiant. Sert quand le hook de démarrage n'a rien pu
+ * noter : dans un dossier tout neuf, la première conversation démarre avant que le projet existe.
+ * Claude Code range chaque session dans <dossier de Claude>/projects/<nom tiré du dossier>/<identifiant>.jsonl.
+ */
+export function trouverEnregistrement(session, racine, env = process.env) {
+  if (!session || !/^[A-Za-z0-9-]+$/.test(session)) return null;
+  const base = join(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects');
+  const nom = `${session}.jsonl`;
+  try {
+    const direct = join(base, String(racine).replace(/[^A-Za-z0-9]/g, '-'), nom);
+    if (existsSync(direct)) return direct;
+    for (const d of readdirSync(base)) {
+      const f = join(base, d, nom);
+      if (existsSync(f)) return f;
+    }
+  } catch {
+    /* dossier absent ou illisible : la taille restera « indisponible » */
+  }
+  return null;
+}
+
 /** Contexte de la commande : quelle session, ouverte comment, et où est son enregistrement. */
 export function contexte(racine, env = process.env) {
   const notee = lireSession(racine);
@@ -124,6 +147,7 @@ export function contexte(racine, env = process.env) {
       if (existsSync(voisin)) transcript = voisin;
     }
   }
+  if (!transcript && env.APPFORGE_TRANSCRIPT == null) transcript = trouverEnregistrement(session, racine, env);
   return {
     session: session || notee?.session_id || null,
     transcript,
