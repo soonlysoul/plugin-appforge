@@ -86,7 +86,7 @@ Pour toutes : `npm test` vert et `npm run valider` réussi (la validation strict
 
 | N° | Tranche | Fini quand… (commande) | État |
 |---|---|---|---|
-| P0 | **Contrôle de validation** : `npm run valider`, qui lit `claude plugin validate . --strict --json`. | `npm run valider` réussit sur le plugin ; `npm test` prouve qu'il échoue dès qu'un autre avertissement ou une erreur apparaît. | à faire |
+| P0 | **Contrôle de validation** : `npm run valider`, qui lit `claude plugin validate . --strict --json`. | `npm run valider` réussit sur le plugin ; `npm test` prouve qu'il échoue dès qu'un autre avertissement ou une erreur apparaît. | **faite** le 6 décembre |
 | P1 | **La note de passation** : `scripts/lib/passation.mjs`, commande `appforge passation` (`point`, `lire`, `reprendre`, `etat`, `annuler`), mesure de la conversation, ligne dans le résumé d'état, trace `projet/journal/passations.jsonl`. | `npm test` : la note contient les quatre informations ; refus en cours de tranche ; seuils ; plafonds ; `reprendre` affiche la procédure de la bonne étape. | à faire |
 | P2 | **Décider et réveiller** : hook `Stop` (décision, marque de relance ou message `/clear`, enchaînement quand la conversation est légère), hook de démarrage à réveil. | `npm test` : cas « point sûr + conversation lourde », « tranche en cours », « question posée », « agent au travail », « pilote », « note trop vieille », « trois réveils » ; `npm run valider`. | à faire |
 | P3 | **Le lanceur** `atelier` : `scripts/atelier.mjs`, fichier `atelier` créé dans le projet. | `npm test` avec un faux `claude` : relance sur passation ; pas de relance quand la personne quitte ; plafond ; clés payantes retirées. | à faire |
@@ -100,6 +100,7 @@ Pour toutes : `npm test` vert et `npm run valider` réussi (la validation strict
 
 - 2026-12-05 — Lecture du plugin et du journal de l'essai ; recherche documentaire ; dix essais réels (`docs/recherche.md`, section 4) ; deux questions posées ; plan présenté.
 - 2026-12-06, 16 h 00 — Accord reçu (« oui »). Branche `passation` créée. Premier commit : recherche, questions et plan (documents seulement).
+- 2026-12-06 — **P0 faite.** `tests/valider.mjs` (commande `npm run valider`) et `tests/valider.test.mjs` (7 tests). `npm test` : 111 tests verts. `npm run valider` : réussi, un seul avertissement, celui de `bin`.
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**

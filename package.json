@@ -5,6 +5,7 @@
   "description": "Tests des scripts du plugin appforge (aucune dépendance).",
   "scripts": {
     "test": "node --test --test-reporter=dot tests/*.test.mjs",
-    "test:detail": "node --test tests/*.test.mjs"
+    "test:detail": "node --test tests/*.test.mjs",
+    "valider": "node tests/valider.mjs"
   }
 }
