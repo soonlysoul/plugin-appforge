@@ -101,3 +101,54 @@ test('première conversation d\'un projet neuf : l\'enregistrement est retrouvé
   assert.match(pass(d, ['mesure'], { ...env, CLAUDE_CODE_SESSION_ID: 'inconnue' }).out, /indisponible/);
   assert.match(pass(d, ['mesure'], { ...env, CLAUDE_CODE_SESSION_ID: '../../etc/passwd' }).out, /indisponible/);
 });
+
+// Vu au grand essai : quand le lanceur rouvre Claude pour la première fois dans un dossier, Claude Code demande
+// lui-même si le dossier est de confiance (une fois par dossier). Le plugin ne répond pas à la place de la personne :
+// il lui affiche le geste, et dit quoi faire si Claude s'est refermé avant de reprendre.
+const { lancer, PLUGIN } = await import('./outils.mjs');
+const ATELIER = join(PLUGIN, 'scripts', 'atelier.mjs');
+const FAUX_ATELIER = join(PLUGIN, 'tests', 'faux-claude-atelier.mjs');
+const ENV_TERMINAL = { APPFORGE_CLAUDE: FAUX_ATELIER, APPFORGE_ATELIER_INTERVALLE_MS: '40', APPFORGE_ATELIER_PAUSE_MS: '0', CLAUDECODE: '', CLAUDE_CODE_SESSION_ID: '', CLAUDE_CODE_ENTRYPOINT: '', APPFORGE_ATELIER: '', APPFORGE_PILOTE: '', APPFORGE_TRANSCRIPT: '' };
+const atelier = (d, env = {}) => lancer(d, process.execPath, [ATELIER, d], { env: { ...ENV_TERMINAL, ...env }, timeout: 30_000 });
+const dossierClaude = (projets) => {
+  const c = dossierTemp('appforge-claude-');
+  writeFileSync(join(c, '.claude.json'), JSON.stringify({ projects: projets }));
+  return c;
+};
+
+test('lanceur : avant de rouvrir Claude dans un dossier pas encore « de confiance », il affiche le geste à faire', () => {
+  const d = projet();
+  writeFileSync(join(d, 'faux-atelier.json'), JSON.stringify({ plan: ['passation', 'quitter'] }));
+  const r = atelier(d, { CLAUDE_CONFIG_DIR: dossierClaude({}) });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out + r.err, /Yes, I trust this folder/);
+  assert.match(r.out + r.err, /une seule fois/);
+});
+
+test('lanceur : dossier déjà « de confiance » → aucun message en plus', () => {
+  const d = projet();
+  writeFileSync(join(d, 'faux-atelier.json'), JSON.stringify({ plan: ['passation', 'quitter'] }));
+  const r = atelier(d, { CLAUDE_CONFIG_DIR: dossierClaude({ [d]: { hasTrustDialogAccepted: true } }) });
+  assert.equal(r.code, 0, r.err);
+  assert.doesNotMatch(r.out + r.err, /trust this folder/);
+});
+
+test('lanceur : si Claude se referme alors qu\'une note attend encore, il dit que rien n\'est perdu et quoi faire', () => {
+  const d = avecNote(); // une note en attente, que la session relancée ne reprend pas
+  writeFileSync(join(d, 'faux-atelier.json'), JSON.stringify({ plan: ['passation', 'quitter'] }));
+  const r = atelier(d, { CLAUDE_CONFIG_DIR: dossierClaude({ [d]: { hasTrustDialogAccepted: true } }) });
+  assert.match(r.err, /passation attend encore/);
+  assert.match(r.err, /Rien n'est perdu/);
+  assert.match(r.err, /\.\/atelier/);
+  // Sans note en attente, rien de tel.
+  const e = projet();
+  writeFileSync(join(e, 'faux-atelier.json'), JSON.stringify({ plan: ['passation', 'quitter'] }));
+  assert.doesNotMatch(atelier(e, { CLAUDE_CONFIG_DIR: dossierClaude({ [e]: { hasTrustDialogAccepted: true } }) }).err, /passation attend encore/);
+});
+
+test('accord oui : la personne est prévenue de la question de confiance posée par Claude Code à la première réouverture', () => {
+  const d = projet({ plan: null });
+  const r = pass(d, ['accord', 'oui']);
+  assert.match(r.out, /Yes, I trust this folder/);
+  assert.match(r.out, /une seule fois/);
+});

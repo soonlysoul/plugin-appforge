@@ -13,6 +13,7 @@
 // arrêt si la session neuve plante tout de suite, et jamais de relance quand la personne quitte elle-même.
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { installerAtelier, MAX_PAR_HEURE } from './lib/passation.mjs';
 import { trouverRacine } from './lib/projet.mjs';
@@ -25,6 +26,20 @@ export function environnementAtelier(base = process.env) {
   delete env.APPFORGE_PILOTE;
   env.APPFORGE_ATELIER = '1';
   return env;
+}
+
+/**
+ * Claude Code a-t-il déjà noté ce dossier comme « de confiance » ? Lecture seule d'une valeur de son fichier de
+ * réglages (vue ici avec la version 2.1.337). Dans le doute : non. Le lanceur ne répond jamais à cette question
+ * à la place de la personne : il lui affiche seulement le geste.
+ */
+export function dossierDeConfiance(dossier, env = process.env) {
+  try {
+    const reglages = JSON.parse(readFileSync(join(env.CLAUDE_CONFIG_DIR || homedir(), '.claude.json'), 'utf8'));
+    return reglages?.projects?.[dossier]?.hasTrustDialogAccepted === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Les options d'une session relancée : les mêmes, sans reprise d'ancienne conversation ni message de départ. */
@@ -70,6 +85,13 @@ async function principal() {
       if (existsSync(join(dossier, 'projet', 'etat.json'))) appendFileSync(join(dossier, 'projet', 'journal', 'passations.jsonl'), JSON.stringify({ quand: new Date().toISOString(), evenement, ...donnees }) + '\n');
     } catch {
       /* la trace ne doit jamais gêner */
+    }
+  };
+  const noteEnAttente = () => {
+    try {
+      return JSON.parse(readFileSync(join(dossier, 'projet', 'etat.json'), 'utf8')).passation?.note?.statut === 'en_attente';
+    } catch {
+      return false;
     }
   };
   const lireMarque = () => {
@@ -123,6 +145,7 @@ async function principal() {
     enfant = null;
     if (!fin.relance) {
       if (relancee && fin.code && Date.now() - debut < 3000) console.error(`Le lanceur s'est arrêté : la session neuve de Claude s'est fermée tout de suite (code ${fin.code}). Rien n'est perdu : l'état est dans le dossier projet/. Relance ./atelier.`);
+      if (noteEnAttente()) console.error('Une passation attend encore : Claude s\'est refermé avant de la reprendre. Rien n\'est perdu : relance ./atelier, la suite reprendra toute seule. Si Claude demande s\'il peut faire confiance à ce dossier, choisis « Yes, I trust this folder » (flèche du bas, puis Entrée).');
       tracer('lanceur_fin', { code: fin.code ?? null });
       process.exit(fin.code ?? (fin.signal ? 1 : 0));
     }
@@ -130,6 +153,7 @@ async function principal() {
     argsSession = argumentsDeRelance(args);
     relancee = true;
     if (pause > 0) await new Promise((ok) => setTimeout(ok, pause));
+    if (!dossierDeConfiance(dossier)) console.log('Claude se rouvre. S\'il demande s\'il peut faire confiance à ce dossier : choisis « Yes, I trust this folder » (flèche du bas, puis Entrée). Claude Code le demande une seule fois par dossier.');
     tracer('lanceur_ouvre', { numero: relances.length });
   }
 }

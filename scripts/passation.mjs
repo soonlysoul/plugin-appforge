@@ -82,8 +82,9 @@ try {
               'Accord enregistré : les étapes s\'enchaînent seules, et la session change d\'elle-même aux moments sûrs.',
               'Le lanceur est prêt : le fichier ./atelier a été créé dans le dossier du projet.',
               contexte(racine).atelier
-                ? 'Claude est déjà ouvert par le lanceur : il n\'y a rien à dire de plus à la personne, tout se fera sans geste de sa part.'
+                ? 'Claude est déjà ouvert par le lanceur : la fenêtre se fermera et se rouvrira d\'elle-même aux moments sûrs.'
                 : 'Dis à la personne, en deux phrases simples : la prochaine fois, elle ouvre Claude depuis ce dossier avec la commande ./atelier, et tout se fera sans geste de sa part ; dans la conversation en cours, quand il faudra repartir d\'une mémoire neuve, tu lui afficheras une seule commande courte à taper, /clear.',
+              'Préviens-la aussi, en une phrase : la première fois que Claude se rouvrira dans ce dossier, Claude Code lui demandera peut-être s\'il peut faire confiance au dossier ; elle choisit « Yes, I trust this folder » (flèche du bas, puis Entrée). C\'est une vérification de Claude Code, demandée une seule fois par dossier ; le plugin ne répond jamais à sa place.',
             ].join('\n')
           : 'Refus enregistré : rien ne change, chaque étape est proposée et c\'est la personne qui la lance.',
       );
