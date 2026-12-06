@@ -44,3 +44,13 @@ Ne fais rien d'autre : pas de création de fichier, pas de question.
 | `/plugin-appforge:aide` | Afficher cette aide. |
 
 Parcours habituel : `creer` → `maquette` → `planifier` → `construire` (ou `pilote`) → essai de l'étape → `modifier` si besoin → étape suivante.
+
+Après `creer`, les étapes s'enchaînent seules : quand tu valides une étape, la suivante démarre sans commande à taper. Quand la conversation devient trop longue, je note où on en est et je repars d'une conversation neuve, à un moment sûr.
+
+Pour que ce changement se fasse sans aucun geste, ouvre Claude depuis le dossier du projet avec le lanceur, au lieu de `claude` :
+
+```
+./atelier
+```
+
+Sans le lanceur, je t'affiche une seule commande courte à taper le moment venu : `/clear`.

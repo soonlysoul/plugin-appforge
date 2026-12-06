@@ -66,9 +66,19 @@ Lance **un** sous-agent `plugin-appforge:analyste` avec cette consigne : « Lis 
 
 ## 6. Faire valider et passer la main
 
-Présente le résultat sans faire lire les fichiers : l'application en deux phrases, la liste des écrans, les exigences **indispensables** en une ligne chacune, ce qui est remis à plus tard, les outils choisis en une phrase, et les questions « à valider ». Demande : « Est-ce que c'est bien l'application que tu veux ? ».
+Présente le résultat sans faire lire les fichiers : l'application en deux phrases, la liste des écrans, les exigences **indispensables** en une ligne chacune, ce qui est remis à plus tard, les outils choisis en une phrase, et les questions « à valider ». Demande : « Est-ce que c'est bien l'application que tu veux ? ». Préviens-la dans la même question : si elle dit oui, la suite démarre toute seule (la maquette, pour voir les écrans avant de construire).
 
 - Corrections demandées : mets à jour les fichiers, représente seulement ce qui a changé.
-- Accord donné : lance `appforge etat ecrire interview.termine true`, `appforge etat etape maquette`, enregistre dans git (`git add -A` puis `git commit -m "Interview : brief, exigences et décisions"`), puis dis que la suite est `/plugin-appforge:maquette` : voir les écrans avant de construire.
+- Accord donné : lance `appforge etat ecrire interview.termine true`, `appforge etat etape maquette`, enregistre dans git (`git add -A` puis `git commit -m "Interview : brief, exigences et décisions"`), puis passe à l'étape 7.
 
-N'enchaîne pas sur la maquette de toi-même : c'est une étape longue, la personne la lance quand elle veut.
+## 7. Passer à la maquette
+
+Lance, telle quelle :
+
+```bash
+appforge passation point --motif etape --fait "Interview validée : brief, exigences et décisions écrits."
+```
+
+Puis fais exactement ce que la commande répond, rien de plus : elle décide si la maquette démarre dans cette conversation, dans une conversation neuve, ou si elle est seulement proposée (détail : `appforge doc passation`). Si la commande échoue, dis que la suite est `/plugin-appforge:maquette` et arrête-toi.
+
+Si la personne a dit qu'elle voulait s'arrêter là pour aujourd'hui, ne lance pas cette commande : dis que la suite est `/plugin-appforge:maquette`.

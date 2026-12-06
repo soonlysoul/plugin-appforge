@@ -4,6 +4,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, statSync } fr
 import { dirname, join } from 'node:path';
 import { analyserArgs, cheminEtat, echouer, ecrireEtat, ecrireJson, journal, lireEtat, MODELES, racineOuErreur, trouverRacine } from './lib/projet.mjs';
 import { ETAPES, etatInitial, resume, situation } from './lib/etat.mjs';
+import { estProvisoire, poserRegle } from './lib/passation.mjs';
 
 const AIDE = `Usage : appforge etat <commande>
   init [--nom "Nom"]        crée le dossier projet/ dans le dossier courant (sans rien écraser)
@@ -133,13 +134,16 @@ switch (commande) {
     const d = destination(racine, nom);
     if (!d) echouer(`Modèle inconnu : ${nom}. Liste : appforge etat modeles`);
     const [src, dst] = d;
-    if (existsSync(dst)) {
+    // AGENTS.md provisoire (créé avant le plan pour porter la règle de passation) : le modèle complet le remplace.
+    const provisoire = nom === 'AGENTS.md' && estProvisoire(dst);
+    if (existsSync(dst) && !provisoire) {
       console.log(`Déjà présent, non modifié : ${dst}`);
       break;
     }
     mkdirSync(dirname(dst), { recursive: true });
     if (statSync(src).isDirectory()) cpSync(src, dst, { recursive: true });
     else copyFileSync(src, dst);
+    if (nom === 'AGENTS.md' && lireEtat(racine).passation?.accord === true) poserRegle(racine);
     console.log(`Créé depuis le modèle : ${dst}`);
     break;
   }

@@ -19,12 +19,14 @@ Une commande à la fois (pas de `&&`, pas de boucle). La procédure détaillée 
 `appforge etat resume`
 
 - Plan non verrouillé → renvoie vers `/plugin-appforge:planifier`. Arrête-toi.
-- Jalon en attente d'essai → rappelle comment essayer (étape 4) et arrête-toi.
+- Jalon en attente d'essai → présente-le et dis comment l'essayer (étape 4, à partir du point 3), puis arrête-toi.
 - `appforge taches integrite` en erreur → dis-le simplement (« le plan a été modifié en dehors de l'outil ») et arrête-toi.
 
 Puis démarre la boucle : `appforge etat boucle demarrer --session ${CLAUDE_SESSION_ID} --max $ARGUMENTS` (sans `--max` si aucun nombre n'est donné). Tant qu'elle est active, tu seras relancé automatiquement si tu t'arrêtes alors qu'il reste une tranche faisable.
 
 Dis à la personne, en deux lignes, ce qui va se passer et qu'elle peut interrompre à tout moment (touche Échap) puis reprendre avec `/plugin-appforge:construire`.
+
+Si la commande répond que la boucle est **déjà active et reprise après une passation**, ne dis rien de plus : passe directement à l'étape 2.
 
 ## 2. Pour chaque tranche
 
@@ -57,6 +59,14 @@ Son compte rendu dit `terminé` ou `échec` avec un type. S'il dit `échec` → 
 
 Ne valide jamais sans rapport accepté, ne modifie jamais `projet/taches.json`, `projet/evaluations/` ni un test pour faire passer une tranche. Après chaque tranche validée, une ligne à la personne : « ✔ T-NN — <titre> (n/total) ».
 
+**e. Point de passation.** Après chaque tranche validée, et seulement là (jamais pendant qu'une tranche est en cours) :
+
+```bash
+appforge passation point --motif construction --fait "T-NN validée (n/total)."
+```
+
+Puis fais exactement ce que la commande répond, rien de plus. `CONTINUER` : passe à la tranche suivante. `PASSATION` : dis à la personne ce que la commande indique et termine ton tour, sans arrêter la boucle : une conversation neuve la reprendra là où elle en est.
+
 ## 3. S'arrêter pour une bonne raison
 
 Les seules raisons d'arrêt (liste fermée) :
@@ -75,13 +85,29 @@ Tout le reste (un test qui échoue, un doute de conception, une tranche longue) 
 
 Quand `suivante` répond `jalon` :
 
-1. `appforge etat etape jalon`, puis `git add -A` et `git commit -m "Jalon N prêt à essayer"`.
-2. Explique en langage simple : ce qui est construit, **comment l'essayer** (la commande de la fiche de stack, l'adresse à ouvrir, 3 à 5 choses précises à tester tirées des critères), ce qui a été décidé sans elle (`projet/QUESTIONS.md`, « À valider »), ce qui est bloqué s'il y en a.
-3. Demande son verdict. Arrête-toi là.
+1. `appforge etat etape jalon`, puis `git add -A` et `git commit -m "Jalon N prêt à essayer"`, puis `appforge etat boucle arreter --raison "étape à essayer"`.
+2. Point de passation, avant de présenter l'étape :
+
+   ```bash
+   appforge passation point --motif jalon --fait "Étape N prête à essayer : toutes ses tranches sont validées." --question "Le verdict de la personne sur l'étape N"
+   ```
+
+   Puis fais exactement ce que la commande répond, rien de plus. `ENCHAINER` : continue ci-dessous, dans cette conversation. `PASSATION` : dis ce que la commande indique et termine ton tour ; la conversation neuve présentera l'étape.
+3. Explique en langage simple : ce qui est construit, **comment l'essayer** (la commande de la fiche de stack, l'adresse à ouvrir, 3 à 5 choses précises à tester tirées des critères), ce qui a été décidé sans elle (`projet/QUESTIONS.md`, « À valider »), ce qui est bloqué s'il y en a.
+4. Demande son verdict. Arrête-toi là.
 
 À son retour :
 
-- « C'est bon » → `appforge taches jalon-valider N`, `appforge etat etape construction`. Jalon suivant : écris d'abord `projet/phases/jalon-<N+1>-<nom>.md` en tenant compte de ses retours, puis reprends l'étape 1.
-- Un défaut par rapport à ce qui était prévu → décris-le dans un fichier JSON de tranche de type `retouche` et `appforge taches ajouter <fichier>`, puis reprends la boucle.
+- « C'est bon » → `appforge taches jalon-valider N`, `appforge etat etape construction`. Jalon suivant : écris d'abord `projet/phases/jalon-<N+1>-<nom>.md` en tenant compte de ses retours, enregistre (`git add -A`, `git commit -m "Jalon N validé"`), puis le point de passation ci-dessous, puis reprends l'étape 1.
+- Un défaut par rapport à ce qui était prévu → décris-le dans un fichier JSON de tranche de type `retouche` et `appforge taches ajouter <fichier>`, puis `appforge etat etape construction`, puis le point de passation ci-dessous, puis reprends l'étape 1.
+
+Point de passation après le verdict (ses retours sont déjà écrits dans les fichiers) :
+
+```bash
+appforge passation point --motif verdict --fait "Verdict de la personne sur l'étape N : <c'est bon | défaut noté en retouche T-NN>."
+```
+
+Puis fais exactement ce que la commande répond, rien de plus. `ENCHAINER` : continue ici, à l'étape 1. `PASSATION` : dis ce que la commande indique et termine ton tour ; la conversation neuve construira la suite.
+
 - Une envie nouvelle → `/plugin-appforge:modifier`.
 - Dernier jalon validé → `appforge etat etape termine`, et présente `/plugin-appforge:publier`.

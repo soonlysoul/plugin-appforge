@@ -45,7 +45,16 @@ Dans le doute, c'est une évolution. Dis à la personne ce que tu as conclu, en 
    - `jalon` : le jalon en cours. Si tous les jalons sont validés, ajoute un nouveau jalon dans le même fichier : `"jalons": [ { "n": <dernier + 1>, "nom": "Retouches", "description": "…" } ]`.
    - Critères : ce qu'on verra, précisément (« le bouton affiche "Mettre dans la liste" »), et « les parcours existants passent toujours ».
 4. `appforge taches ajouter projet/modifs/T-NN.json`, puis `appforge etat etape construction`. Enregistre : `git add -A`, puis `git commit -m "Retouche planifiée : <titre>"`.
-5. Dis en deux lignes ce qui va être fait (une retouche passe en premier, avant la suite du plan), puis propose `/plugin-appforge:construire` tel quel, sans numéro de tranche (ou lance-le si la personne a déjà dit « vas-y »). La retouche passe par le développeur et l'évaluateur comme toute tranche.
+5. Dis en deux lignes ce qui va être fait (une retouche passe en premier, avant la suite du plan). La retouche passe par le développeur et l'évaluateur comme toute tranche.
+6. La suite :
+   - La personne a dit qu'elle lancerait la construction elle-même, ou plus tard : propose `/plugin-appforge:construire` tel quel, sans numéro de tranche, et arrête-toi.
+   - Sinon, demande-lui : « Je la construis maintenant ? » Sur accord (ou si elle a déjà dit « vas-y »), lance, telle quelle :
+
+     ```bash
+     appforge passation point --motif modification --fait "Retouche planifiée : <titre>."
+     ```
+
+     Puis fais exactement ce que la commande répond, rien de plus (détail : `appforge doc passation`). Si la commande échoue, propose `/plugin-appforge:construire` et arrête-toi.
 
 ## 3b. Parcours complet
 
@@ -54,9 +63,17 @@ Dans le doute, c'est une évolution. Dis à la personne ce que tu as conclu, en 
 3. **Écrans.** Si un écran apparaît ou change nettement : mets à jour la maquette (mêmes règles que `/plugin-appforge:maquette` : `appforge doc design`, captures regardées) et fais valider l'écran par la personne **avant** de planifier.
 4. **Plan.** Écris `projet/modifs/T-NN.json` avec les nouvelles tranches (`appforge doc decoupage` : verticales, complexité 6 au plus, critères observables), dans un nouveau jalon si le changement mérite d'être essayé à part. Un plan verrouillé ne se réécrit pas : on ajoute. Une tranche existante devenue inutile et pas encore construite se neutralise par `appforge taches bloquer T-NN --raison "remplacée par T-MM"`.
 5. `appforge taches ajouter projet/modifs/T-NN.json`, `appforge coherence`, `appforge plan index`. Corrige jusqu'à zéro erreur.
-6. **Accord.** Présente sans jargon : ce qui change pour l'utilisateur, ce qui est touché dans l'existant et le risque, le nombre de morceaux, toute dépense. Demande l'accord.
+6. **Accord.** Présente sans jargon : ce qui change pour l'utilisateur, ce qui est touché dans l'existant et le risque, le nombre de morceaux, toute dépense. Demande l'accord, en prévenant que la construction démarre après son oui.
    - Refus ou hésitation : `git status` montre ce qui a été écrit ; propose de l'annuler.
-7. Sur accord : `appforge etat etape construction`, `git add -A`, `git commit -m "Modification planifiée : <titre>"`, puis propose `/plugin-appforge:construire` ou `/plugin-appforge:pilote demarrer`.
+7. Sur accord : `appforge etat etape construction`, `git add -A`, `git commit -m "Modification planifiée : <titre>"`. Puis :
+   - La personne préfère l'arrière-plan, ou veut lancer la construction plus tard : propose `/plugin-appforge:pilote demarrer` ou `/plugin-appforge:construire`, et arrête-toi.
+   - Sinon (dans ta demande d'accord, tu l'as prévenue que la construction démarre après son oui), lance, telle quelle :
+
+     ```bash
+     appforge passation point --motif modification --fait "Modification planifiée : <titre>."
+     ```
+
+     Puis fais exactement ce que la commande répond, rien de plus (détail : `appforge doc passation`). Si la commande échoue, propose `/plugin-appforge:construire` et arrête-toi.
 
 ## Dans tous les cas
 

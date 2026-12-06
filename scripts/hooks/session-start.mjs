@@ -5,7 +5,7 @@ import { resume } from '../lib/etat.mjs';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RACINE_PLUGIN } from '../lib/projet.mjs';
-import { installerAtelier, noterSession } from '../lib/passation.mjs';
+import { installerAtelier, noterSession, poserRegle } from '../lib/passation.mjs';
 import { lireEtat } from '../lib/projet.mjs';
 
 // Ceinture et bretelles : Claude Code ajoute normalement le dossier bin/ du plugin au PATH du terminal.
@@ -22,10 +22,13 @@ try {
 executer((entree, racine) => {
   // Note quelle session démarre et où est son enregistrement : la passation s'en sert pour mesurer la conversation.
   if (!entree.agent_id) noterSession(racine, entree);
-  // Le fichier ./atelier contient le chemin du plugin, qui change à chaque mise à jour : on le remet à jour.
-  // Seulement si la personne a accepté le changement de session automatique.
+  // Le fichier ./atelier contient le chemin du plugin, qui change à chaque mise à jour : on le remet à jour,
+  // avec la règle de reprise. Seulement si la personne a accepté le changement de session automatique.
   try {
-    if (!entree.agent_id && lireEtat(racine).passation?.accord === true) installerAtelier(racine);
+    if (!entree.agent_id && lireEtat(racine).passation?.accord === true) {
+      installerAtelier(racine);
+      poserRegle(racine); // la rubrique « Passation » d'AGENTS.md, si elle a disparu ou changé
+    }
   } catch {
     /* sans importance */
   }

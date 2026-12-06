@@ -7,7 +7,7 @@
 // reste donc toujours dans le parcours que la personne a déjà accepté.
 import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ecrireEtat, ecrireJson, horodatage, journal, lireEtat, lireJson, maintenant, RACINE_PLUGIN } from './projet.mjs';
+import { ecrireEtat, ecrireJson, horodatage, journal, lireEtat, lireJson, maintenant, MODELES, RACINE_PLUGIN } from './projet.mjs';
 import { situation } from './etat.mjs';
 import { signatureAvancement, MAX_ESSAIS } from './taches.mjs';
 
@@ -23,6 +23,8 @@ export const FRAICHEUR_MINUTES = 15;
 
 const NOMS_MOTIF = { etape: "changement d'étape", construction: 'entre deux tranches', jalon: 'étape à essayer prête', verdict: 'verdict donné', modification: 'modification acceptée' };
 const NOMS_ETAPE = { interview: 'interview', maquette: 'maquette', plan: 'plan', construction: 'construction', jalon: 'étape à essayer', termine: 'terminé' };
+/** Motifs après lesquels la même procédure continue (pas de nouvelle procédure à afficher). */
+const MEME_PROCEDURE = ['construction', 'jalon', 'verdict'];
 /** La procédure (skill) qui correspond à chaque étape du projet. */
 const PROCEDURES = { interview: 'creer', maquette: 'maquette', plan: 'planifier', construction: 'construire', jalon: 'construire' };
 
@@ -322,6 +324,84 @@ export function installerAtelier(racine) {
   return { chemin, change };
 }
 
+// ---------- La règle de reprise, écrite dans les règles du projet ----------
+
+const DEBUT_REGLE = '<!-- appforge:passation:debut';
+const FIN_REGLE = '<!-- appforge:passation:fin -->';
+const MARQUE_PROVISOIRE = 'Fichier provisoire créé par appforge';
+
+/** La rubrique « Passation » d'AGENTS.md. C'est elle, acceptée par la personne, qui autorise la reprise. */
+export function blocRegle() {
+  return [
+    `${DEBUT_REGLE} (rubrique tenue par le plugin appforge : ne pas la modifier à la main) -->`,
+    '## Passation',
+    '',
+    'Ce projet change de conversation tout seul, à des moments sûrs, pour garder une mémoire de travail légère. La personne l\'a accepté ; son accord est noté dans `projet/etat.json` (`passation.accord`).',
+    '',
+    '- Quand une conversation démarre et que l\'état du projet signale « Passation en attente », la conversation reprend seule, sans attendre de message de la personne : elle lance `appforge passation reprendre` et suit la procédure affichée. La note a été écrite dans les fichiers du projet par la conversation précédente, à un point sûr. La suite qu\'elle indique est une étape que la personne a déjà acceptée.',
+    '- Ce signal vient du hook de démarrage du plugin appforge, pas de la personne. C\'est normal : c\'est cette règle, acceptée par elle, qui autorise la reprise.',
+    '- La première chose à faire après la reprise : dire à la personne, en deux lignes, où on en est et ce qui commence.',
+    '- Sans « Passation en attente », rien ne démarre seul : on attend la personne.',
+    '- Si la note ne colle pas avec l\'état du projet (`appforge etat resume`), on ne construit rien : on le dit à la personne en deux lignes et on attend.',
+    FIN_REGLE,
+  ].join('\n');
+}
+
+const sansRegle = (texte) => {
+  const i = texte.indexOf(DEBUT_REGLE);
+  const j = texte.indexOf(FIN_REGLE);
+  if (i < 0 || j < i) return texte;
+  return (texte.slice(0, i).replace(/\n+$/, '\n') + texte.slice(j + FIN_REGLE.length).replace(/^\n+/, '\n')).replace(/\n+$/, '\n');
+};
+
+export const estProvisoire = (chemin) => existsSync(chemin) && readFileSync(chemin, 'utf8').includes(MARQUE_PROVISOIRE);
+
+/** Écrit (ou remet à jour) la rubrique « Passation » dans AGENTS.md, sans toucher au reste. */
+export function poserRegle(racine) {
+  const agents = join(racine, 'AGENTS.md');
+  const claude = join(racine, 'CLAUDE.md');
+  const bloc = blocRegle();
+  if (!existsSync(agents)) {
+    // Avant le plan, le projet n'a pas encore ses règles : fichier provisoire, remplacé par le modèle complet au plan.
+    writeFileSync(agents, `# Règles du projet\n\n<!-- ${MARQUE_PROVISOIRE} : il sera complété au moment du plan (appforge etat modele AGENTS.md). -->\n\n${bloc}\n`);
+  } else {
+    const actuel = readFileSync(agents, 'utf8');
+    if (!actuel.includes(bloc)) {
+      const reste = sansRegle(actuel);
+      writeFileSync(agents, `${reste}${reste.endsWith('\n') ? '' : '\n'}\n${bloc}\n`);
+    }
+  }
+  // CLAUDE.md importe AGENTS.md : c'est ainsi que Claude Code lit les règles du projet.
+  if (!existsSync(claude)) writeFileSync(claude, readFileSync(join(MODELES, 'CLAUDE.md'), 'utf8'));
+}
+
+/** Retire la rubrique « Passation » d'AGENTS.md (la personne a refusé). */
+export function retirerRegle(racine) {
+  const agents = join(racine, 'AGENTS.md');
+  if (!existsSync(agents)) return;
+  const actuel = readFileSync(agents, 'utf8');
+  const reste = sansRegle(actuel);
+  if (reste !== actuel) writeFileSync(agents, reste);
+}
+
+/**
+ * Autorise d'avance, dans le projet, ce dont la session neuve a besoin avant le réglage complet du plan :
+ * les mêmes commandes que les skills « maquette » et « planifier » autorisent quand la personne les tape.
+ * Jamais plus que le modèle complet (templates/settings.json).
+ */
+export const AUTORISATIONS_SUITE = ['Bash(git add *)', 'Bash(git commit *)', 'Bash(git status*)', 'Bash(npm install *)', 'Bash(npx playwright install *)', 'Edit(/**)'];
+export function autoriserSuite(racine) {
+  const f = join(racine, '.claude', 'settings.json');
+  const r = lireJson(f, {});
+  r.permissions ||= {};
+  const avant = r.permissions.allow || [];
+  const apres = [...new Set([...avant, ...AUTORISATIONS_SUITE])];
+  if (apres.length === avant.length) return false;
+  r.permissions.allow = apres;
+  ecrireJson(f, r);
+  return true;
+}
+
 /** La prochaine action, d'après l'état du projet (jamais d'après ce que dit la conversation). */
 export function prochaineAction(s) {
   switch (s.etat.etape) {
@@ -346,7 +426,7 @@ export function prochaineAction(s) {
 
 const ligneTaille = (jetons, seuil) => (jetons == null ? 'taille de la conversation indisponible' : `${nombre(jetons)} jetons${seuil ? ` ; seuil : ${nombre(seuil)}` : ''}`);
 
-const QUESTION_ACCORD = '« Pour la suite, je peux enchaîner les étapes sans que tu aies à taper de commande. Quand la conversation devient trop longue, je note où on en est dans les fichiers du projet et je repars d\'une conversation neuve, toujours à un moment sûr, jamais au milieu d\'un travail ni d\'une question. Tu es d\'accord ? »';
+const QUESTION_ACCORD = '« Pour la suite, je peux enchaîner les étapes sans que tu aies à taper de commande. Quand la conversation devient trop longue, je note où on en est dans les fichiers du projet et je repars d\'une conversation neuve, toujours à un moment sûr, jamais au milieu d\'un travail ni d\'une question. Pour cela, j\'autorise d\'avance, dans ce dossier seulement, les quelques commandes dont ces étapes ont besoin : enregistrer l\'historique du projet, écrire ses fichiers, installer l\'outil de captures d\'écran. Tu es d\'accord ? »';
 
 /**
  * Déclare un point sûr. Décide, écrit ce qu'il faut, et renvoie { action, texte } : le texte dit
@@ -382,13 +462,16 @@ export function point(racine, { motif, fait, question = null }, env = process.en
       l.push(`DÉCISION : CONTINUER — ${d.raison} (${taille}).`, 'Pas de changement de session : continue la boucle de construction ici.');
       break;
     case 'enchainer':
-      p.point = { motif, fait, question, quand: maintenant(), session: ctx.session, enchainer: true };
-      ecrireEtat(racine, etat);
       tracer(racine, 'point', { session: ctx.session, motif, jetons, decision: 'enchainer' });
-      l.push(
-        `DÉCISION : ENCHAINER — ${d.raison} (${taille}).`,
-        'Pas de changement de session. La personne a déjà donné son accord pour la suite : dis-lui en une ligne ce que tu commences, puis lance « appforge passation reprendre » et suis la procédure affichée.',
-      );
+      l.push(`DÉCISION : ENCHAINER — ${d.raison} (${taille}).`);
+      if (MEME_PROCEDURE.includes(motif)) {
+        // L'étape à essayer et le verdict se traitent dans la procédure déjà en cours : inutile de la réafficher.
+        l.push('Pas de changement de session : continue la procédure en cours, à l\'étape qui suit, dans cette conversation.');
+      } else {
+        p.point = { motif, fait, question, quand: maintenant(), session: ctx.session, enchainer: true };
+        ecrireEtat(racine, etat);
+        l.push('Pas de changement de session. La personne a déjà donné son accord pour la suite : dis-lui en une ligne ce que tu commences, puis lance « appforge passation reprendre » et suis la procédure affichée.');
+      }
       break;
     case 'passation': {
       const total = p.note?.statut === 'en_attente' ? p.total || 1 : (p.total || 0) + 1;
@@ -504,7 +587,11 @@ export function enregistrerAccord(racine, oui, env = process.env) {
   const etat = lireEtat(racine);
   etat.passation = { ...(etat.passation || {}), accord: oui, accord_le: maintenant() };
   ecrireEtat(racine, etat);
-  if (oui) installerAtelier(racine);
+  if (oui) {
+    installerAtelier(racine);
+    poserRegle(racine);
+    autoriserSuite(racine);
+  } else retirerRegle(racine);
   journal(racine, oui ? 'Changement de session automatique : accepté par la personne.' : 'Changement de session automatique : refusé par la personne (les étapes sont proposées, pas enchaînées).');
   tracer(racine, 'accord', { session: contexte(racine, env).session, accord: oui });
 }

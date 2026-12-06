@@ -61,7 +61,7 @@ Présente en langage simple, sans faire lire les fichiers :
 - ce qui demandera la personne en cours de route (tranches de type `humain`, dépenses éventuelles avec leur montant) ;
 - ce qui est reporté (exigences « plus tard ») ;
 - trois questions seulement :
-  1. « Ce découpage te convient ? »
+  1. « Ce découpage te convient ? » Préviens-la dans la même question : si elle dit oui, la suite démarre toute seule, c'est-à-dire la construction, dans cette conversation, jusqu'à la première étape à essayer. Ajoute qu'elle peut préférer l'arrière-plan (le pilote automatique, qui travaille même en son absence) : il suffit qu'elle le dise.
   2. « Si un morceau résiste après deux essais, puis-je utiliser pour le troisième le modèle le plus puissant de ton abonnement ? Il consomme ton quota plus vite. » → `appforge etat ecrire plan.meilleur_modele_autorise true` ou `false`.
 
   3. « Quel rythme de consommation ? **Équilibré** (conseillé : un modèle plus léger pour les petits morceaux, un modèle fort pour les gros et pour le contrôle), **économe** (plus lent à réussir parfois, consomme moins) ou **qualité maximale** (toujours le modèle de cette conversation). » → `appforge routeur profil equilibre`, `econome` ou `qualite`. Sans avis : équilibré.
@@ -81,4 +81,13 @@ git add -A
 git commit -m "Plan validé et verrouillé"
 ```
 
-Explique la suite en trois lignes : `/plugin-appforge:construire` construit dans cette conversation jusqu'à la première étape à essayer ; `/plugin-appforge:pilote demarrer` fait la même chose en arrière-plan, même en ton absence, et reprend tout seul après une limite d'usage ; `/plugin-appforge:statut` dit où on en est à tout moment. Ne lance pas la construction toi-même.
+Puis, selon ce que la personne a choisi :
+
+- **Elle préfère l'arrière-plan**, ou veut s'arrêter là pour aujourd'hui : explique en deux lignes que `/plugin-appforge:pilote demarrer` construit en arrière-plan, même en son absence, et reprend tout seul après une limite d'usage ; que `/plugin-appforge:statut` dit où on en est à tout moment. Arrête-toi.
+- **Sinon**, lance, telle quelle :
+
+```bash
+appforge passation point --motif etape --fait "Plan validé et verrouillé."
+```
+
+Et fais exactement ce que la commande répond, rien de plus : elle décide si la construction démarre dans cette conversation, dans une conversation neuve, ou si elle est seulement proposée (détail : `appforge doc passation`). Si la commande échoue, dis que la suite est `/plugin-appforge:construire` et arrête-toi.

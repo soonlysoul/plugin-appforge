@@ -72,7 +72,7 @@ Après chaque réponse :
 
 ## 6. Valider et passer la main
 
-Quand tous les écrans sont `valide` : demande une confirmation d'ensemble (« On construit à partir de cette maquette ? »). Sur accord :
+Quand tous les écrans sont `valide` : demande une confirmation d'ensemble (« On construit à partir de cette maquette ? »). Préviens-la dans la même question : si elle dit oui, la suite démarre toute seule (le découpage du travail en étapes à essayer). Sur accord :
 
 ```bash
 appforge etat ecrire maquette.validee true
@@ -82,4 +82,10 @@ git add -A
 git commit -m "Maquette validée"
 ```
 
-Dis que la suite est `/plugin-appforge:planifier` : le découpage du travail en étapes à essayer. Ne la lance pas toi-même.
+Puis lance, telle quelle :
+
+```bash
+appforge passation point --motif etape --fait "Maquette validée par la personne."
+```
+
+Et fais exactement ce que la commande répond, rien de plus : elle décide si le plan démarre dans cette conversation, dans une conversation neuve, ou s'il est seulement proposé (détail : `appforge doc passation`). Si la commande échoue, ou si la personne veut s'arrêter là pour aujourd'hui, dis que la suite est `/plugin-appforge:planifier` et arrête-toi.

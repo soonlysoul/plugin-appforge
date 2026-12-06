@@ -13,6 +13,7 @@ Rien n'est gardé en mémoire d'une conversation à l'autre : tout l'état est d
 ## 1. Constater
 
 1. `appforge etat resume` — étape, tranches, prochaine action, dernier arrêt sur erreur, pilote.
+   - **Le résumé dit « Passation en attente »** : ce n'est pas une coupure, c'est un changement de conversation prévu, écrit par la conversation précédente à un point sûr. Lance `appforge passation reprendre` et suis la procédure affichée. Ne fais pas le reste de cette page.
 2. `appforge pilote etat` — le pilote automatique tourne-t-il encore ? S'il tourne, **ne construis rien en parallèle** : dis où il en est, propose `/plugin-appforge:pilote journal` ou `/plugin-appforge:pilote arreter`, et arrête-toi.
 3. `appforge taches integrite` (si un plan existe), puis `git status --short`.
 
@@ -39,4 +40,4 @@ La suite dépend de l'étape :
 | étape à essayer | `/plugin-appforge:construire` (rappelle comment essayer, puis recueille le verdict) |
 | terminé | `/plugin-appforge:modifier`, `/plugin-appforge:publier`, `/plugin-appforge:expliquer` |
 
-Ne lance pas la suite toi-même : propose-la et laisse la personne choisir.
+Ne lance pas la suite toi-même : propose-la et laisse la personne choisir. (Après une coupure, on ne sait pas ce que la personne veut ; seule une passation en attente, cas traité à l'étape 1, reprend sans elle.)
