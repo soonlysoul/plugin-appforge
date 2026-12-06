@@ -152,7 +152,16 @@ switch (commande) {
     const racine = racineOuErreur();
     const etat = lireEtat(racine);
     const action = libres[0];
-    if (action === 'demarrer') {
+    if (action === 'demarrer' && etat.boucle?.active && etat.boucle.passation) {
+      // La boucle a changé de main lors d'une passation : la session neuve la reprend telle quelle.
+      // Ses compteurs ne repartent pas de zéro : les plafonds valent pour toute la construction.
+      const { passation: _passee, ...reste } = etat.boucle;
+      const session = typeof options.session === 'string' && !options.session.includes('CLAUDE_SESSION_ID') ? options.session : null;
+      etat.boucle = { ...reste, session_id: session };
+      ecrireEtat(racine, etat);
+      journal(racine, `Boucle de construction reprise après une passation (relance ${etat.boucle.iterations || 0}/${etat.boucle.max_iterations}).`);
+      console.log(`Boucle de construction déjà active, reprise après une passation (relance ${etat.boucle.iterations || 0}/${etat.boucle.max_iterations}).`);
+    } else if (action === 'demarrer') {
       const max = Number(options.max || 10);
       etat.boucle = { active: true, session_id: typeof options.session === 'string' && !options.session.includes('CLAUDE_SESSION_ID') ? options.session : null, iterations: 0, max_iterations: Number.isInteger(max) && max > 0 ? max : 10, sans_progres: 0, signature: null, demarree_le: new Date().toISOString() };
       ecrireEtat(racine, etat);

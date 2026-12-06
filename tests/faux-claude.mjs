@@ -10,7 +10,7 @@ const APPFORGE = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'app
 const sc = existsSync('faux-claude.json') ? JSON.parse(readFileSync('faux-claude.json', 'utf8')) : {};
 sc.appels = (sc.appels || 0) + 1;
 writeFileSync('faux-claude.json', JSON.stringify(sc));
-appendFileSync('faux-claude.log', JSON.stringify({ appel: sc.appels, cle: process.env.ANTHROPIC_API_KEY ?? null, jeton: process.env.ANTHROPIC_AUTH_TOKEN ?? null, args: process.argv.slice(2) }) + '\n');
+appendFileSync('faux-claude.log', JSON.stringify({ appel: sc.appels, cle: process.env.ANTHROPIC_API_KEY ?? null, jeton: process.env.ANTHROPIC_AUTH_TOKEN ?? null, pilote: process.env.APPFORGE_PILOTE ?? null, atelier: process.env.APPFORGE_ATELIER ?? null, args: process.argv.slice(2) }) + '\n');
 const dire = (o) => console.log(JSON.stringify(o));
 const id = /(T-\d+)/.exec(process.argv[process.argv.indexOf('-p') + 1] || '')?.[1];
 const af = (...a) => spawnSync(process.execPath, [APPFORGE, ...a], { encoding: 'utf8' });

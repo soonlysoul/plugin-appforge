@@ -21,7 +21,7 @@ Français simple. Une commande à la fois.
 3. `appforge pilote demarrer`.
 4. Explique en cinq lignes au plus :
    - la construction continue en arrière-plan, **tant que l'ordinateur reste allumé et non en veille** ; cette fenêtre peut être fermée ;
-   - elle s'arrête d'elle-même à la prochaine étape à essayer, si quelque chose bloque, ou à la fin ;
+   - elle s'arrête d'elle-même à la prochaine étape à essayer, si quelque chose bloque, ou à la fin ; à son retour, il suffit d'ouvrir Claude dans le dossier (avec `./atelier`) : si elle a accepté le changement de conversation automatique, l'étape à essayer lui est présentée tout de suite, sans commande à taper ;
    - si la limite d'usage de l'abonnement est atteinte, le pilote attend l'heure de retour et reprend seul ; il n'utilise jamais de crédits payants ;
    - pour suivre : `/plugin-appforge:pilote journal` ou `/plugin-appforge:statut` ; pour arrêter : `/plugin-appforge:pilote arreter`.
 

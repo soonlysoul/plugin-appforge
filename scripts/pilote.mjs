@@ -17,6 +17,7 @@ import { compter, integre, signatureAvancement, suivante, MAX_ESSAIS } from './l
 import { analyser } from './limite.mjs';
 import { moyensPour } from './lib/routeur.mjs';
 import { envoyer } from './telegram.mjs';
+import { annuler as annulerNote, ecrireNote } from './lib/passation.mjs';
 
 const [commande, ...reste] = process.argv.slice(2);
 const { options } = analyserArgs(reste);
@@ -65,6 +66,10 @@ function environnement() {
   for (const c of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']) delete env[c];
   // Une session « -p » se termine dès que Claude rend la main : un agent laissé en arrière-plan serait perdu.
   env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS = '1';
+  // Passation : une session du pilote se signale. Elle ne change jamais de session d'elle-même (le pilote
+  // en ouvre déjà une neuve par tranche) et n'est jamais « réveillée » par une note en attente.
+  env.APPFORGE_PILOTE = '1';
+  delete env.APPFORGE_ATELIER;
   return env;
 }
 
@@ -120,11 +125,14 @@ async function boucle() {
   delete etat.derniere_erreur;
   ecrireEtat(racine, etat);
   journal(racine, `Pilote automatique démarré (${maxSessions} sessions au plus).`);
+  // Une note de passation en attente ferait repartir une conversation en même temps que le pilote : on l'abandonne.
+  annulerNote(racine, 'le pilote automatique a pris la suite');
   noter(`Démarrage (${maxSessions} sessions au plus).`);
 
   let sessions = 0;
   let sansProgres = 0;
   let raison = null;
+  let arret = null; // ce qui a arrêté le pilote, quand c'est la personne qui est attendue
   while (!raison) {
     if (existsSync(F_ARRET)) {
       raison = 'arrêt demandé';
@@ -138,8 +146,9 @@ async function boucle() {
     const s = suivante(taches);
     const c = compter(taches);
     if (s.action !== 'tranche') {
+      arret = s;
       raison = {
-        jalon: `étape ${s.jalon?.n} prête à essayer (« ${s.jalon?.nom} ») : ouvre Claude Code dans le dossier et tape /plugin-appforge:construire`,
+        jalon: `étape ${s.jalon?.n} prête à essayer (« ${s.jalon?.nom} ») : ${lireEtat(racine).passation?.accord === true ? 'ouvre Claude Code dans le dossier (./atelier), elle te sera présentée tout de suite' : 'ouvre Claude Code dans le dossier et tape /plugin-appforge:construire'}`,
         humain: s.message,
         bloque: s.message,
         termine: `tout est construit (${c.validee}/${c.total})`,
@@ -196,6 +205,20 @@ async function boucle() {
     else noter(`${s.tranche.id} : essai ${t?.essais || '?'} non concluant, nouvel essai.`);
   }
   finir(raison);
+  // Passation : quand le pilote s'arrête parce que la personne est attendue, il laisse une note. La prochaine
+  // conversation ouverte dans le dossier présente alors la suite d'elle-même, sans commande à taper.
+  try {
+    if (lireEtat(racine).passation?.accord === true && ['jalon', 'humain', 'bloque'].includes(arret?.action)) {
+      const quoi = {
+        jalon: [`Le pilote automatique a construit toutes les tranches de l'étape ${arret.jalon?.n}.`, `Le verdict de la personne sur l'étape ${arret.jalon?.n} « ${arret.jalon?.nom} »`, 'jalon'],
+        humain: ['Le pilote automatique s\'est arrêté : une tranche attend la personne.', arret.message, 'construction'],
+        bloque: ['Le pilote automatique s\'est arrêté : plus aucune tranche n\'est faisable.', 'Ce que la personne veut faire des tranches bloquées', 'construction'],
+      }[arret.action];
+      ecrireNote(racine, { motif: quoi[2], fait: quoi[0], question: quoi[1], mode: 'clear' });
+    }
+  } catch {
+    /* la note est un confort : son absence ne doit pas faire échouer l'arrêt du pilote */
+  }
   await prevenir(`Pilote arrêté : ${raison}.`);
 }
 

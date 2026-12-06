@@ -77,6 +77,9 @@ if (commande === 'apercu') {
   const etat = lireEtat(racine);
   delete etat.boucle;
   delete etat.pilote;
+  // Une note de passation en attente parlerait d'un état qui n'existe plus : on l'abandonne.
+  if (etat.passation?.note?.statut === 'en_attente') Object.assign(etat.passation.note, { statut: 'annulee', annulee_le: new Date().toISOString(), raison: `retour à l'étape ${cible.n}` });
+  if (etat.passation?.point) delete etat.passation.point;
   ecrireEtat(racine, etat);
   journal(racine, `Retour à l'étape ${cible.n} (validée le ${a.date}). État précédent gardé sous l'étiquette ${secours}.`);
   git('add', '-A');

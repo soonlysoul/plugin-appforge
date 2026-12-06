@@ -9,7 +9,7 @@ import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, 
 import { dirname, join } from 'node:path';
 import { ecrireEtat, ecrireJson, horodatage, journal, lireEtat, lireJson, maintenant, MODELES, RACINE_PLUGIN } from './projet.mjs';
 import { situation } from './etat.mjs';
-import { signatureAvancement, MAX_ESSAIS } from './taches.mjs';
+import { integre, signatureAvancement, MAX_ESSAIS } from './taches.mjs';
 
 /** Taille de conversation (en jetons) à partir de laquelle une session neuve vaut son prix. */
 export const SEUILS = { etape: 60_000, construction: 150_000 };
@@ -203,6 +203,7 @@ export function doitReveiller({ etat, entree = {}, env = process.env, maintenant
   if (p.accord !== true) return non("pas d'accord de la personne pour le changement de session automatique");
   if (entree.agent_id) return non('sous-agent');
   if (env.APPFORGE_PILOTE === '1') return non('session du pilote automatique');
+  if (etat?.pilote?.actif) return non('le pilote automatique tourne : pas de construction en double');
   if (String(env.CLAUDE_CODE_ENTRYPOINT || '').startsWith('sdk')) return non('session sans écran (claude -p)');
   if (!['startup', 'clear'].includes(entree.source)) return non(`démarrage de type « ${entree.source} »`);
   if ((note.reveils || 0) >= MAX_REVEILS) return non(`déjà ${MAX_REVEILS} réveils pour cette note`);
@@ -438,6 +439,7 @@ export function point(racine, { motif, fait, question = null }, env = process.en
   const jetons = ctx.pilote ? null : mesurer(ctx.transcript);
   const d = decider({ etat: s.etat, taches: s.taches, motif, jetons, atelier: ctx.atelier, pilote: ctx.pilote, recentes: notesRecentes(racine) });
   if (d.action === 'refus') throw new Error(`Refusé : ${d.raison}.`);
+  if (!ctx.pilote && !integre(s.taches)) throw new Error('Refusé : le plan verrouillé a été modifié à la main, en dehors de l\'outil. Pas de passation tant qu\'il n\'est pas remis en ordre : dis-le simplement à la personne.');
   const taille = ligneTaille(jetons, d.seuil);
   const etat = s.etat;
   const p = (etat.passation ??= {});
@@ -474,27 +476,10 @@ export function point(racine, { motif, fait, question = null }, env = process.en
       }
       break;
     case 'passation': {
-      const total = p.note?.statut === 'en_attente' ? p.total || 1 : (p.total || 0) + 1;
-      p.note = {
-        statut: 'en_attente',
-        mode: d.mode,
-        motif,
-        etape: etat.etape,
-        fait,
-        prochaine: prochaineAction(s),
-        question: question || null,
-        ecrite_le: maintenant(),
-        session_avant: ctx.session,
-        jetons,
-        seuil: d.seuil,
-        signature: signature(etat, s.taches),
-        reveils: 0,
-      };
-      p.total = total;
-      delete p.point;
-      ecrireEtat(racine, etat);
-      journal(racine, `Passation (${NOMS_MOTIF[motif]}) — étape : ${NOMS_ETAPE[etat.etape] || etat.etape}. Vient d'être fait : ${fait} Prochaine action : ${p.note.prochaine}. Question en attente : ${question || 'aucune'}. (${nombre(jetons)} jetons de conversation.)`);
-      tracer(racine, 'note', { session: ctx.session, motif, mode: d.mode, jetons, etape: etat.etape });
+      // En pleine construction, la boucle reste active et change de main : la session neuve la reprend
+      // avec ses compteurs (les plafonds contre l'emballement valent pour toute la construction).
+      if (etat.boucle?.active) etat.boucle = { ...etat.boucle, passation: true, session_id: null };
+      ecrireNote(racine, { motif, fait, question, mode: d.mode, session: ctx.session, jetons, seuil: d.seuil }, s);
       l.push(`DÉCISION : PASSATION — ${d.raison} (${taille}). La note de passation est écrite dans le projet.`, 'À faire maintenant, dans cet ordre :');
       if (d.mode === 'lanceur') {
         l.push(
@@ -514,6 +499,38 @@ export function point(racine, { motif, fait, question = null }, env = process.en
       throw new Error('Décision inattendue : ' + d.action);
   }
   return { action: d.action, mode: d.mode || null, jetons, texte: l.join('\n') };
+}
+
+/**
+ * Écrit la note de passation dans l'état du projet, dans son journal et dans la trace.
+ * Sert au point sûr déclaré par un skill, mais aussi au pilote (étape à essayer prête) et à l'arrêt
+ * sur limite d'usage : dans ces deux cas, la prochaine conversation reprend sans commande à taper.
+ */
+export function ecrireNote(racine, { motif, fait, question = null, mode = 'clear', session = null, jetons = null, seuil = null }, s = situation(racine)) {
+  const etat = s.etat;
+  const p = (etat.passation ??= {});
+  const total = p.note?.statut === 'en_attente' ? p.total || 1 : (p.total || 0) + 1;
+  p.note = {
+    statut: 'en_attente',
+    mode,
+    motif,
+    etape: etat.etape,
+    fait,
+    prochaine: prochaineAction(s),
+    question: question || null,
+    ecrite_le: maintenant(),
+    session_avant: session,
+    jetons,
+    seuil,
+    signature: signature(etat, s.taches),
+    reveils: 0,
+  };
+  p.total = total;
+  delete p.point;
+  ecrireEtat(racine, etat);
+  journal(racine, `Passation (${NOMS_MOTIF[motif] || motif}) — étape : ${NOMS_ETAPE[etat.etape] || etat.etape}. Vient d'être fait : ${fait} Prochaine action : ${p.note.prochaine}. Question en attente : ${question || 'aucune'}.${jetons != null ? ` (${nombre(jetons)} jetons de conversation.)` : ''}`);
+  tracer(racine, 'note', { session, motif, mode, jetons, etape: etat.etape });
+  return p.note;
 }
 
 /** Le texte d'une procédure du plugin (le corps d'un skill), prêt à être suivi par la session. */
@@ -556,6 +573,8 @@ export function reprendre(racine, env = process.env) {
   l.push(`Vient d'être fait : ${source.fait}`);
   l.push(`Prochaine action : ${prochaineAction(s)}.`);
   l.push(`Question en attente pour la personne : ${source.question || 'aucune'}.`);
+  if (!s.integre) l.push('Attention : le plan verrouillé a été modifié à la main, en dehors de l\'outil. Ne construis rien : dis-le simplement à la personne (la procédure ci-dessous le prévoit à son étape 1).');
+  if (etat.boucle?.active && etat.boucle.passation) l.push(`La boucle de construction est restée active (relance ${etat.boucle.iterations || 0}/${etat.boucle.max_iterations || 10}) : la commande « appforge etat boucle demarrer » de la procédure la reprendra sans remettre ses compteurs à zéro.`);
   l.push('');
   if (!nom) {
     l.push('Rien à enchaîner : dis à la personne où en est le projet, et arrête-toi.');
