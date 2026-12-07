@@ -139,3 +139,34 @@ test('preuve : la commande accepte aussi le fichier de trace lui-même (trace ga
   assert.equal(r.code, 0, r.out + r.err);
   assert.match(r.out, /1 passation\(s\), 1 prouvée\(s\)/);
 });
+
+// Vu en vrai le 7 décembre 2026 : une session neuve a lu la règle du projet avec « sed -n '/Passation/,/^## /p' »,
+// et la preuve l'a comptée à tort comme autre chose qu'une lecture.
+test('preuve : « sed -n … p » sans option d\'écriture est une lecture ; tout autre sed ne l\'est pas', async () => {
+  const { lectureSeule } = await import('./reel/preuve.mjs');
+  assert.equal(lectureSeule("pwd; ls; echo ---; cat AGENTS.md 2>/dev/null | sed -n '/Passation/,/^## /p' | head -60"), true);
+  assert.equal(lectureSeule("sed -n '1,80p' projet/PROGRESSION.md"), true);
+  assert.equal(lectureSeule("sed -n '/x/p' AGENTS.md"), true);
+  assert.equal(lectureSeule("sed -i 's/a/b/' AGENTS.md"), false);
+  assert.equal(lectureSeule("sed -n -i '1p' AGENTS.md"), false);
+  assert.equal(lectureSeule("sed -n '/x/w sortie.txt' AGENTS.md"), false);
+  assert.equal(lectureSeule("sed 's/a/b/' AGENTS.md"), false);
+});
+
+test('preuve : une note écrite par le pilote n\'a pas d\'ancienne session, et le compte rendu le dit', async () => {
+  const { compteRendu } = await import('./reel/preuve.mjs');
+  const trace = [
+    { quand: t(10), evenement: 'note', session: null, motif: 'jalon', mode: 'clear', jetons: null, etape: 'construction', fait: 'Le pilote automatique a construit toutes les tranches de l\'étape 1.', prochaine: 'présenter l\'étape 1', question: 'Le verdict de la personne sur l\'étape 1' },
+    { quand: t(14), evenement: 'lanceur_ouvre', numero: 0 },
+    { quand: t(15), evenement: 'debut_session', session: 'B', source: 'startup', enregistrement: '/B.jsonl' },
+    { quand: t(16), evenement: 'reveil', session: 'B', source: 'startup', numero: 1 },
+    { quand: t(30), evenement: 'reprise', session: 'B', session_avant: null, motif: 'jalon' },
+  ];
+  const lignes = [reveil, outil("cat AGENTS.md 2>/dev/null | sed -n '/Passation/,/^## /p' | head -60"), resultat, outil('appforge passation reprendre'), resultat];
+  const [p] = analyser(trace, () => lignes);
+  assert.equal(p.ok, true, p.problemes.join(' ; '));
+  const texte = compteRendu([p]);
+  assert.match(texte, /note écrite hors d'une conversation/);
+  assert.doesNotMatch(texte, /non tracée/);
+  assert.doesNotMatch(texte, /par la session \?/);
+});

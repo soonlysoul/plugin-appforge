@@ -31,6 +31,10 @@ const lireJsonl = (f) =>
 
 const LECTURE = /^(pwd|ls|cat|echo|head|tail|wc|stat|file|grep|find|true|test|\[|for|do|done|then|fi|if|appforge (etat (resume|lire|situation)|passation (lire|etat|mesure)|doc)|git (status|log|diff|show))(\s|$)/;
 
+// « sed -n 'ADRESSE[,ADRESSE]p' » : n'affiche que des lignes. Toute autre forme de sed est comptée comme autre chose.
+const ADRESSE = String.raw`(?:\d+|\$|\/(?:[^\/\\']|\\.)*\/)`;
+const SED_LECTURE = new RegExp(String.raw`^sed -n '${ADRESSE}(?:,${ADRESSE})?p'(\s+[^\s-][^\s]*)*$`);
+
 /** Une commande de terminal qui ne fait que lire ? Tout ce qui n'est pas reconnu est compté comme autre chose. */
 export function lectureSeule(commande) {
   const sansRedirectionsSures = String(commande).replace(/2>\s*\/dev\/null|2>&1/g, ' ');
@@ -39,7 +43,7 @@ export function lectureSeule(commande) {
     .split(/&&|\|\||[;|\n]/)
     .map((m) => m.trim().replace(/^(do|then)\s+/, ''))
     .filter(Boolean)
-    .every((m) => LECTURE.test(m));
+    .every((m) => LECTURE.test(m) || SED_LECTURE.test(m));
 }
 
 /** Ce qu'une session a fait en premier, d'après son enregistrement : jusqu'à la commande de reprise. */
@@ -140,11 +144,11 @@ export function compteRendu(passations) {
   const l = [];
   for (const p of passations) {
     l.push(`Passation ${p.numero} — ${p.motif}, étape « ${p.etape} » : ${p.ok ? 'PROUVÉE' : 'NON PROUVÉE'}`);
-    l.push(`  Écrit avant : note de ${heure(p.note.quand)}, par la session ${court(p.note.session)}${p.note.jetons != null ? `, conversation de ${p.note.jetons} jetons` : ''}.`);
+    l.push(`  Écrit avant : note de ${heure(p.note.quand)}, ${p.note.session ? `par la session ${court(p.note.session)}` : 'note écrite hors d\'une conversation (pilote automatique ou limite d\'usage)'}${p.note.jetons != null ? `, conversation de ${p.note.jetons} jetons` : ''}.`);
     if (p.note.fait) l.push(`    Vient d'être fait : ${p.note.fait}`);
     if (p.note.prochaine) l.push(`    Prochaine action : ${p.note.prochaine}.`);
-    l.push(`    Question en attente : ${p.note.question || 'aucune'}.`);
-    l.push(`  Fin de l'ancienne session : ${p.finAncienne ? `${heure(p.finAncienne.quand)}${p.fermeeParLanceur ? ', fermée par le lanceur' : ''}` : 'non tracée'}.`);
+    l.push(`    Question en attente : ${/[.?!…]\s*$/.test(p.note.question || '') ? p.note.question : `${p.note.question || 'aucune'}.`}`);
+    if (p.note.session) l.push(`  Fin de l'ancienne session : ${p.finAncienne ? `${heure(p.finAncienne.quand)}${p.fermeeParLanceur ? ', fermée par le lanceur' : ''}` : 'non tracée'}.`);
     if (p.reprise) {
       l.push(`  Session neuve : ${court(p.reprise.session)}, réveillée ${p.reveils} fois.`);
       if (p.debut?.avant?.length) {

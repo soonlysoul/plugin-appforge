@@ -19,6 +19,6 @@ executer(async (entree, racine) => {
   // Laisse à la session le temps d'être prête avant de la réveiller.
   const delai = Number(process.env.APPFORGE_REVEIL_DELAI_MS ?? 1500);
   await new Promise((ok) => setTimeout(ok, Number.isFinite(delai) && delai >= 0 ? delai : 1500));
-  process.stderr.write(texteReveil(note, entree.source));
+  process.stderr.write(texteReveil(note, entree.source, { atelier: process.env.APPFORGE_ATELIER === '1', accordLe: etat.passation.accord_le || null }));
   process.exit(2);
 });

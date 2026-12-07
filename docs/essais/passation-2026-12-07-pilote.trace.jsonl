@@ -1,0 +1,8 @@
+{"quand":"2026-12-07T08:28:08.419Z","evenement":"accord","session":null,"accord":true}
+{"quand":"2026-12-07T08:28:09.540Z","evenement":"note","session":null,"motif":"jalon","mode":"clear","jetons":null,"etape":"construction","fait":"Le pilote automatique a construit toutes les tranches de l'étape 1.","prochaine":"présenter l'étape 1 « Premier » à la personne, lui dire comment l'essayer, et recueillir son verdict","question":"Le verdict de la personne sur l'étape 1 « Premier »"}
+{"quand":"2026-12-07T08:28:11.676Z","evenement":"lanceur_demarre"}
+{"quand":"2026-12-07T08:28:21.915Z","evenement":"debut_session","session":"ef96800a-e637-4144-b4ae-97591acf6388","source":"startup","atelier":true,"pilote":false,"enregistrement":"~/.claude/projects/-tmp-claude-1000-s-130359708738-scratchpad-essai-24/ef96800a-e637-4144-b4ae-97591acf6388.jsonl"}
+{"quand":"2026-12-07T08:28:21.943Z","evenement":"reveil","session":"ef96800a-e637-4144-b4ae-97591acf6388","source":"startup","raison":"session ouverte par le lanceur","numero":1}
+{"quand":"2026-12-07T08:28:41.176Z","evenement":"reprise","session":"ef96800a-e637-4144-b4ae-97591acf6388","session_avant":null,"motif":"jalon","reveils":1}
+{"quand":"2026-12-07T08:29:26.183Z","evenement":"fin_session","session":"ef96800a-e637-4144-b4ae-97591acf6388","raison":"prompt_input_exit"}
+{"quand":"2026-12-07T08:29:26.767Z","evenement":"lanceur_fin","code":0}

@@ -286,6 +286,10 @@ Compte rendu complet et preuve : `docs/essais/passation-2026-12-06.md`. Tout ce 
 | 21 | Sans lanceur, modèle léger : point de passation, puis `/clear` tapé par la personne | Avec l'ancien texte de réveil, une fois : la session neuve se réveille mais demande « voulez-vous que je reprenne ? ». Avec le texte qui rappelle que la personne vient de taper `/clear` : reprise seule, neuf secondes après. |
 | 22 | La même chose avec le modèle du poste | Reprise seule, seize secondes après le `/clear`, après sept lectures de fichiers. |
 | 23 | Commande `point` lancée dès la toute première réponse d'une session | La taille de la conversation n'est pas encore lisible dans l'enregistrement : la commande répond d'enchaîner, sans passation. |
+| 24 | 7 décembre. Projet d'exemple, étape prête à essayer, par le lanceur, modèle léger, ancien texte de réveil | La session neuve lit la note mais ne lance pas la reprise : « elle peut lancer des actions, et vous n'avez pas encore confirmé dans cette session ». |
+| 25 | La même chose, texte de réveil enrichi (suite notée, question, qui a ouvert la session, date de l'accord), deux fois | Une fois même prudence (« la commande note que la passation est reprise »), une fois reprise seule en 14 secondes. |
+| 26 | Le pilote s'arrête à l'étape à essayer et laisse une note ; Claude ouvert ensuite par le lanceur, modèle léger, deux fois | Reprise seule les deux fois. La session présente l'étape et constate d'elle-même que le projet d'exemple n'a pas d'application. |
+| 27 | La même chose avec le modèle du poste | Reprise seule. La session présente l'étape et demande le verdict. |
 
 Ce que le plugin en tire :
 - la commande de reprise fait les contrôles elle-même et se relance sans dégât ; `appforge passation lire` montre la note sans rien changer ;

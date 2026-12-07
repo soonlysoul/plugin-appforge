@@ -171,3 +171,5 @@ Deux constats de cette vérification :
 
 - Avant la correction, la même manipulation avec le modèle léger avait échoué une fois : la session avait posé la question au lieu de reprendre.
 - Une commande `point` lancée dès la toute première réponse d'une session ne donne pas de passation : la taille de la conversation n'est pas encore mesurable. C'est le repli prévu. En usage normal, un point sûr n'arrive jamais à la première réponse.
+
+Suite, le lendemain : `docs/essais/passation-2026-12-07.md` (étape prête à essayer avec une question en attente ; pilote suivi d'une reprise).

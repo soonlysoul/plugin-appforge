@@ -118,6 +118,8 @@ Pour toutes : `npm test` vert et `npm run valider` réussi (la validation strict
 - 2026-12-06 — **Usage de l'abonnement.** À 18 h 34, Claude Code affichait « You've used 95% of your 5-hour limit · resets 8:30pm ». Plus aucun essai réel lancé après ce message.
 - 2026-12-06 — **P8 : expliqué seulement.** L'original est toujours au commit `56ca10f`, sans modification en attente ; la branche `passation` de cette copie en descend directement (fusion sans conflit possible).
 
+- 2026-12-07, 9 h 10 — **Message de l'utilisateur** : « l'aissai maintenance-pv n'est pas finis mais si tu peux continuer, continue ». Vérifié sans rien modifier : cinq sessions Claude ouvertes dans le dossier de l'essai, journal de l'essai mis à jour à 9 h 08. **L'original n'est pas touché** (voir Q-53). Travail continué dans la copie seulement.
+- 2026-12-07, 9 h 30 — **Essais complémentaires** (`docs/essais/passation-2026-12-07.md`), sur des projets d'exemple préparés par les commandes du plugin (dossiers `essai-19` à `essai-24` du dossier temporaire). Étape prête à essayer par le lanceur, modèle léger : un refus de reprendre avec l'ancien texte, puis un refus et une reprise avec le texte enrichi. Pilote arrêté à l'étape à essayer puis Claude ouvert par le lanceur : reprise seule trois fois sur trois (deux fois le modèle léger, une fois le modèle du poste). Corrections, tests d'abord : réveil plus riche en faits (D-54), ordre « présenter puis demander le verdict » (Q-52), ponctuation, commande de preuve (`sed -n`, note du pilote). `npm test` : 233 tests, 232 réussis, 1 sauté. `npm run valider` : réussi. Serveur tmux d'essai arrêté.
 
 ## État actuel
 - **Phase en cours : 3 — Construction du plugin. Accord de l'utilisateur donné le 2026-12-03 (« Je valide »).**

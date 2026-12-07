@@ -49,6 +49,8 @@ Elle contrôle elle-même l'accord de la personne, la note et l'état du projet 
 
 Après un `/clear` tapé par la personne, on ne lui redemande pas si elle veut reprendre : ce `/clear` est son geste pour continuer.
 
+À une étape prête à essayer, la conversation neuve présente d'abord l'étape et dit comment l'essayer, puis demande le verdict.
+
 ## Garde-fous
 
 - Jamais au milieu d'une tranche, ni pendant qu'un agent travaille.

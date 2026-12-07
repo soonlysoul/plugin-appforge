@@ -115,6 +115,7 @@ Chaque session reçoit un modèle et un niveau de réflexion adaptés : léger p
 - La détection des limites d'usage repose sur des messages de Claude Code qui peuvent changer ; en cas de doute, le pilote attend 30 minutes et réessaie.
 - La publication dans les magasins d'applications demande des comptes payants au nom de la personne : le plugin guide, il ne le fait pas à sa place.
 - Le changement de session automatique repose sur des comportements de Claude Code vus avec la version 2.1.337 (réveil par un hook de démarrage, forme des enregistrements de conversation). S'ils changent, le plugin retombe sur le fonctionnement d'avant : la suite est proposée, et c'est toi qui la lances.
+- La session neuve garde son jugement. Avec ton modèle habituel, elle a repris seule à chaque essai réel (6 sur 6). Avec un modèle léger, elle a parfois demandé une confirmation avant de reprendre (2 fois sur 6 par le lanceur) : elle dit alors où on en est, et un mot suffit.
 - Après le plan, le projet est réglé en mode « accept edits » avec bac à sable. Claude Code demande encore une permission pour certaines commandes qu'il ne peut pas vérifier d'avance, et chaque session neuve revient à ce mode. Pour l'éviter : `./atelier --permission-mode auto`.
 
 ## Ce qui reste à confirmer en vrai
@@ -129,9 +130,9 @@ Ces parties sont couvertes par des tests automatiques ou par simulation, mais pa
 
 Pour le changement de session automatique (0.2.0), un essai réel a eu lieu le 6 décembre 2026 : quatre passations prouvées par le lanceur, trois à un changement d'étape et une en pleine construction, plus le cas sans lanceur avec `/clear` (`docs/essais/passation-2026-12-06.md`). Restent à confirmer en vrai :
 
-- **La passation à une étape à essayer, quand une question t'attend.** Tests automatiques seulement.
+- **La passation à une étape à essayer, avec une vraie application.** Vue en vrai le 7 décembre 2026, mais sur un projet d'exemple vide (`docs/essais/passation-2026-12-07.md`).
 - **La reprise après une vraie limite d'usage en pleine construction.** Tests automatiques seulement.
-- **Le pilote automatique suivi d'une reprise toute seule à l'ouverture de Claude.** Tests automatiques seulement.
+- **Le pilote construisant vraiment des morceaux, puis la reprise toute seule à l'ouverture de Claude.** La reprise a été vue en vrai le 7 décembre 2026, après un pilote qui n'avait rien à construire.
 - **Une longue construction avec les seuils de départ.** L'essai a utilisé des seuils baissés exprès, pour voir une passation après chaque morceau.
 - **Le mode de permission par défaut de Claude Code.** L'essai a tourné en mode automatique, puis dans le mode réglé par le plan.
 - **macOS et Windows.** Le lanceur n'a été essayé que sous Linux.

@@ -231,3 +231,61 @@ test('réveil après /clear : le texte rappelle le geste que la personne vient d
   assert.doesNotMatch(lanceur, /lui a proposé/);
   assert.match(blocRegle(), /Quand la personne tape `\/clear`/);
 });
+
+// Vu en vrai le 7 décembre 2026 (modèle léger, par le lanceur, étape prête à essayer) : la session neuve a lu la note,
+// puis a demandé « dites-moi si je la lance » : « elle peut lancer des actions, et vous n'avez pas encore confirmé ».
+// Le réveil donne donc les faits qui lui manquaient : qui a ouvert la session, ce que fait la commande, la suite notée.
+test('réveil dans une session ouverte par le lanceur : qui a ouvert la session, ce que fait la commande, la suite notée', () => {
+  const note = { ecrite_le: new Date().toISOString(), motif: 'jalon', mode: 'lanceur', prochaine: 'présenter l\'étape 1 « Premier » à la personne, lui dire comment l\'essayer, et recueillir son verdict', question: 'Le verdict de la personne sur l\'étape 1' };
+  const t = texteReveil(note, 'startup', { atelier: true, accordLe: '2026-12-07T08:13:00.000Z' });
+  assert.match(t, /ouverte par le lanceur du projet/);
+  assert.match(t, /que la personne a lancé elle-même/);
+  assert.match(t, /Son accord .* est enregistré depuis le 2026-12-07/);
+  assert.match(t, /ne construit rien/);
+  assert.match(t, /Suite notée : présenter l'étape 1 « Premier »/);
+  assert.match(t, /Question en attente pour la personne : Le verdict de la personne sur l'étape 1/);
+  assert.match(t, /pas de la personne/); // le message reste celui du hook, et le dit
+  // Ouverture simple, sans lanceur : pas de phrase sur le lanceur ; sans question : pas de ligne « question ».
+  const simple = texteReveil({ ecrite_le: new Date().toISOString(), motif: 'etape', mode: 'clear', prochaine: 'construire la maquette' }, 'startup');
+  assert.doesNotMatch(simple, /ouverte par le lanceur/);
+  assert.doesNotMatch(simple, /Question en attente/);
+  assert.match(simple, /Suite notée : construire la maquette/);
+  // La règle du projet dit que l'absence de message de la personne est normale.
+  assert.match(blocRegle(), /la personne n'a encore rien écrit/);
+  assert.match(blocRegle(), /ne construit rien par elle-même/);
+});
+
+test('hook de réveil : dans une session du lanceur, le texte reçu par la session porte ces faits', () => {
+  const d = avecNote();
+  const r = lancer(d, process.execPath, [join(PLUGIN, 'scripts', 'hooks', 'reveil.mjs')], { input: JSON.stringify({ cwd: d, source: 'startup', session_id: 'session-b', hook_event_name: 'SessionStart' }), env: { ...ENV, CLAUDE_PROJECT_DIR: d, CLAUDE_CODE_SESSION_ID: 'session-b' } });
+  assert.equal(r.code, 2, r.out + r.err);
+  assert.match(r.err, /ouverte par le lanceur du projet/);
+  assert.match(r.err, /Son accord .* est enregistré depuis le/);
+  assert.match(r.err, /Suite notée : construire la tranche T-02/);
+});
+
+test('reprendre à une étape prête à essayer : présenter l\'étape d\'abord, le verdict ensuite', () => {
+  const d = projet();
+  pass(d, ['accord', 'oui']);
+  for (const id of ['T-01', 'T-02', 'T-03']) valider(d, id);
+  appforge(d, ['etat', 'etape', 'jalon']);
+  assert.match(pass(d, ['point', '--motif', 'jalon', '--fait', 'Étape 1 prête à essayer.', '--question', 'Le verdict de la personne sur l\'étape 1'], { APPFORGE_TRANSCRIPT: conversation(200_000) }).out, /^DÉCISION : PASSATION/m);
+  const r = pass(d, ['reprendre'], B);
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /Présente d'abord l'étape à essayer/);
+  assert.match(r.out, /puis demande son verdict/);
+  assert.doesNotMatch(r.out, /Pose-lui la question en attente, et attends sa réponse avant d'aller plus loin/);
+});
+
+test('reprendre : une question qui finit par un point d\'interrogation n\'est pas suivie d\'un point', () => {
+  const d = projet({ plan: null });
+  appforge(d, ['etat', 'ecrire', 'interview.termine', 'true']);
+  appforge(d, ['etat', 'etape', 'maquette']);
+  pass(d, ['accord', 'oui']);
+  pass(d, ['point', '--motif', 'etape', '--fait', 'Interview validée.', '--question', 'Quel nom pour l\'application ?'], { APPFORGE_TRANSCRIPT: conversation(200_000) });
+  assert.doesNotMatch(pass(d, ['lire']).out, /\?\./);
+  const r = pass(d, ['reprendre'], B);
+  assert.match(r.out, /Quel nom pour l'application \?/);
+  assert.doesNotMatch(r.out, /\?\./);
+  assert.match(r.out, /Pose-lui la question en attente/);
+});

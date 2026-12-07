@@ -13,6 +13,7 @@ La passation : le plugin change de session tout seul, aux bons moments.
 - Garde-fous : six passations par heure au plus, aucune sans progrès, trois réveils par note, arrêt du lanceur si la session neuve plante.
 - Nouvelles commandes d'outil : `appforge passation point | reprendre | lire | mesure | etat | accord | annuler`, `appforge atelier installer`, `appforge doc passation`.
 - Essai réel du 6 décembre 2026 : quatre passations prouvées par le lanceur, dont une en pleine construction ; le cas sans lanceur (`/clear`) vu aussi (`docs/essais/passation-2026-12-06.md`).
+- Essais du 7 décembre 2026 : étape prête à essayer avec une question en attente, et pilote suivi d'une reprise, vus en vrai sur des projets d'exemple (`docs/essais/passation-2026-12-07.md`). Le réveil donne plus de faits (suite notée, question en attente, qui a ouvert la session, date de l'accord) ; à une étape à essayer, la session neuve présente l'étape avant de demander le verdict.
 - Contrôle de validation : `npm run valider` (la validation stricte ne signale rien d'autre que l'avertissement connu sur `bin/`).
 
 ## 0.1.0 — 2026-12-03
