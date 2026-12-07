@@ -25,8 +25,8 @@
 - Étape 5 : **terminée le 6 décembre 2026** (P0 à P5).
 - Étape 6 (essai réel) : **faite le 6 décembre 2026.** Quatre passations prouvées par le lanceur (trois à un changement d'étape, une en pleine construction ; trois sans aucun geste, une avec la question « dossier de confiance » de Claude Code). Le cas sans lanceur (`/clear`) vu aussi. Compte rendu et preuve : `docs/essais/passation-2026-12-06.md`.
 - Étape 7 (documents) : **faite le 6 décembre 2026.** ARCHITECTURE (§8), DECISIONS (D-40 à D-53), CHANGELOG (0.2.0, non publiée), README, version 0.2.0 dans cette copie seulement.
-- Étape 8 (retour dans l'original) : **expliquée à l'utilisateur, rien de fait.** Le geste attend la fin de l'essai `maintenance-pv`, ou son accord. Attention : dans cette copie, `origin` désigne le dossier de l'original ; un `git push` écrirait donc dans l'original. Ne jamais le lancer d'ici. Le retour se fait depuis l'original, par `git fetch` puis une fusion.
-- **Rien n'a été publié, poussé ni installé.** Le serveur tmux d'essai (`tmux -L passation-essai`) est arrêté. Les dossiers d'essai restent dans le dossier temporaire de la session.
+- Étape 8 (retour dans l'original) : **faite le 7 décembre 2026, avec l'accord de l'utilisateur** (réponse « 0.2.0 » à la question « Quelle version publier ? »). La branche `passation` a été reportée dans `main` de l'original par avance directe (`git fetch` puis `git merge --ff-only`).
+- **Publication de la 0.2.0 le 7 décembre 2026** : `main` et l'étiquette `plugin-appforge--v0.2.0` envoyés sur GitHub, entrée de la marketplace `soon` mise à jour. L'essai `maintenance-pv` garde son installation 0.1.0 (portée projet, marketplace locale `plugin-appforge`) ; il n'a pas été touché.
 
 **Choix déjà arrêtés pour le plan (à confirmer par l'accord sur le plan).**
 - Mécanisme commun à tous les cas : une note de passation écrite dans `projet/` (étape, ce qui vient d'être fait, prochaine action, question en attente), puis un réveil factuel au démarrage de la session neuve. La règle de reprise va dans les règles du projet (`AGENTS.md`), acceptées par la personne.

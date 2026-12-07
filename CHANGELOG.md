@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 0.2.0 — 2026-12-06 (non publiée)
+## 0.2.0 — 2026-12-07
 
 La passation : le plugin change de session tout seul, aux bons moments.
 
