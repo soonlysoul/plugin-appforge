@@ -64,6 +64,10 @@ Chaque point a d'abord son test.
 
 À retenir : la session neuve garde son jugement. Avec un modèle léger, elle peut demander une confirmation avant de reprendre. Dans ce cas elle dit où on en est, et un mot suffit.
 
+## Ce que ces essais ont consommé
+
+Mesuré dans les enregistrements des six dossiers d'essai : 237 000 jetons lus pour la première fois, 1,56 million de jetons relus, 17 000 jetons écrits. Presque tout sur le modèle léger. L'essai 24, seul sur le modèle du poste : 27 000 jetons neufs, 271 000 relus, 4 400 écrits.
+
 ## Ce qui reste à voir en vrai
 
 - Une étape à essayer avec une vraie application construite (ici, le projet était un exemple vide).
